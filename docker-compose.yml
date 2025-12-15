@@ -30,6 +30,22 @@ services:
     networks:
       - lambda-local
 
+  localstack:
+    image: localstack/localstack:latest
+    container_name: todo-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=secretsmanager
+      - DEBUG=0
+      - PERSISTENCE=1
+    volumes:
+      - localstack-data:/var/lib/localstack
+      - ./localstack/init:/etc/localstack/init/ready.d
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - lambda-local
+
 networks:
   lambda-local:
     name: lambda-local
@@ -37,3 +53,4 @@ networks:
 
 volumes:
   postgres-data:
+  localstack-data:

@@ -5,45 +5,43 @@ from functools import lru_cache
 from typing import Optional
 
 
-# ローカル開発用のDB設定をキャッシュ
-_local_db_config: Optional[dict] = None
+def _get_localstack_endpoint() -> Optional[str]:
+    """
+    LocalStackのエンドポイントURLを取得
+
+    Returns:
+        エンドポイントURL。未設定の場合はNone（本番Secrets Manager使用）
+    """
+    return os.environ.get("LOCALSTACK_ENDPOINT")
 
 
-def _load_local_config() -> dict:
-    """ローカル開発用の設定を環境変数から読み込む"""
-    global _local_db_config
+def _create_secrets_client():
+    """
+    Secrets Managerクライアントを作成
 
-    if _local_db_config is not None:
-        return _local_db_config
+    LOCALSTACK_ENDPOINT が設定されている場合はLocalStackを使用
+    未設定の場合は本番Secrets Managerを使用
+    """
+    import boto3
 
-    # 環境変数 DB_SCHEMAS_CONFIG が設定されている場合はJSONとしてパース
-    schemas_config = os.environ.get("DB_SCHEMAS_CONFIG")
-    if schemas_config:
-        _local_db_config = json.loads(schemas_config)
-        return _local_db_config
+    endpoint_url = _get_localstack_endpoint()
 
-    # 従来の環境変数形式（後方互換性）
-    _local_db_config = {
-        "host": os.environ.get("DB_HOST", "localhost"),
-        "port": int(os.environ.get("DB_PORT", "5432")),
-        "schemas": {
-            "default": {
-                "database": os.environ.get("DB_NAME", "tododb"),
-                "username": os.environ.get("DB_USER", "postgres"),
-                "password": os.environ.get("DB_PASSWORD", "postgres"),
-            }
-        }
-    }
-    return _local_db_config
+    if endpoint_url:
+        print(f"[secret_manager] Using LocalStack endpoint: {endpoint_url}")
+        return boto3.client(
+            "secretsmanager",
+            endpoint_url=endpoint_url,
+            region_name=os.environ.get("AWS_REGION", "ap-northeast-1"),
+            aws_access_key_id="dummy",
+            aws_secret_access_key="dummy",
+        )
 
-
-def _is_local_environment() -> bool:
-    """ローカル開発環境かどうかを判定"""
-    return os.environ.get("AWS_SAM_LOCAL") == "true"
+    print("[secret_manager] Using AWS Secrets Manager")
+    return boto3.client("secretsmanager")
 
 
 @lru_cache(maxsize=1)
-def _get_secret_from_aws(secret_name: str) -> dict:
+def _get_secret(secret_name: str) -> dict:
     """
     Secrets Manager からシークレットを取得（キャッシュ付き）
 
@@ -51,14 +49,16 @@ def _get_secret_from_aws(secret_name: str) -> dict:
         lru_cacheによりLambda実行環境内でキャッシュされる。
         コールドスタート時のみSecrets Manager APIを呼び出す。
     """
-    import boto3
     from botocore.exceptions import ClientError
 
-    client = boto3.client("secretsmanager")
+    client = _create_secrets_client()
 
     try:
+        print(f"[secret_manager] Fetching secret: {secret_name}")
         response = client.get_secret_value(SecretId=secret_name)
-        return json.loads(response["SecretString"])
+        secret_data = json.loads(response["SecretString"])
+        print(f"[secret_manager] Secret fetched successfully")
+        return secret_data
     except ClientError as e:
         error_code = e.response.get("Error", {}).get("Code", "")
         if error_code == "ResourceNotFoundException":
@@ -74,8 +74,8 @@ def get_db_config(secret_name: str = None) -> dict:
     DB接続情報を取得する
 
     Args:
-        secret_name: Secrets Manager のシークレット名（本番環境用）
-                    ローカル環境では無視される
+        secret_name: Secrets Manager のシークレット名
+                    省略時は環境変数 DB_SECRET_NAME を使用
 
     Returns:
         DB接続情報の辞書
@@ -92,14 +92,10 @@ def get_db_config(secret_name: str = None) -> dict:
             }
         }
     """
-    if _is_local_environment():
-        return _load_local_config()
-
-    # 本番環境: Secrets Manager から取得
     if not secret_name:
         secret_name = os.environ.get("DB_SECRET_NAME", "/myapp/db/config")
 
-    return _get_secret_from_aws(secret_name)
+    return _get_secret(secret_name)
 
 
 def get_schema_connection_params(schema: str, secret_name: str = None) -> dict:
@@ -153,6 +149,4 @@ def clear_cache():
     """
     キャッシュをクリアする（テスト用）
     """
-    global _local_db_config
-    _local_db_config = None
-    _get_secret_from_aws.cache_clear()
+    _get_secret.cache_clear()
