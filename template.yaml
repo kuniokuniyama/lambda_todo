@@ -41,12 +41,13 @@ Resources:
       CodeUri: .
       Handler: functions.list_todos.lambda_handler
       Description: Todo一覧を取得（SQLファイル実行）
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /todos
-            Method: get
+      # EventBridgeからのバッチ起動を想定のため、API設定はコメントアウト
+      # Events:
+      #   Api:
+      #     Type: Api
+      #     Properties:
+      #       Path: /todos
+      #       Method: get
 
   CreateTodoFunction:
     Type: AWS::Serverless::Function
@@ -54,12 +55,13 @@ Resources:
       CodeUri: .
       Handler: functions.create_todo.lambda_handler
       Description: 新規Todoを作成（SQLファイル実行）
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /todos
-            Method: post
+      # EventBridgeからのバッチ起動を想定のため、API設定はコメントアウト
+      # Events:
+      #   Api:
+      #     Type: Api
+      #     Properties:
+      #       Path: /todos
+      #       Method: post
 
   GetTodoFunction:
     Type: AWS::Serverless::Function
@@ -67,12 +69,13 @@ Resources:
       CodeUri: .
       Handler: functions.get_todo.lambda_handler
       Description: 指定IDのTodoを取得（SQLファイル実行）
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /todos/{id}
-            Method: get
+      # EventBridgeからのバッチ起動を想定のため、API設定はコメントアウト
+      # Events:
+      #   Api:
+      #     Type: Api
+      #     Properties:
+      #       Path: /todos/{id}
+      #       Method: get
 
   DeleteTodoFunction:
     Type: AWS::Serverless::Function
@@ -80,12 +83,13 @@ Resources:
       CodeUri: .
       Handler: functions.delete_todo.lambda_handler
       Description: 指定IDのTodoを削除（SQLファイル実行）
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /todos/{id}
-            Method: delete
+      # EventBridgeからのバッチ起動を想定のため、API設定はコメントアウト
+      # Events:
+      #   Api:
+      #     Type: Api
+      #     Properties:
+      #       Path: /todos/{id}
+      #       Method: delete
 
   BatchProcessFunction:
     Type: AWS::Serverless::Function
@@ -94,14 +98,23 @@ Resources:
       Handler: functions.batch_process.lambda_handler
       Description: バッチ処理（ストアドプロシージャ呼び出し）
       Timeout: 300
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /batch
-            Method: post
+      # EventBridgeからのバッチ起動を想定のため、API設定はコメントアウト
+      # Events:
+      #   Api:
+      #     Type: Api
+      #     Properties:
+      #       Path: /batch
+      #       Method: post
 
-Outputs:
-  TodoApi:
-    Description: "API Gateway endpoint URL"
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  CompleteTodoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.complete_todo.lambda_handler
+      Description: Todoを完了状態に更新（トランザクション管理）
+
+# API Gatewayは使用しないためOutputsもコメントアウト
+# Outputs:
+#   TodoApi:
+#     Description: "API Gateway endpoint URL"
+#     Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"

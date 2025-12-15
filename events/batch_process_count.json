@@ -1,8 +1,5 @@
 {
-  "httpMethod": "POST",
-  "path": "/batch",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": "{\"action\": \"get_count\"}"
+  "detail": {
+    "action": "get_count"
+  }
 }

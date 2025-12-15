@@ -1,46 +1,39 @@
-"""Todo1件取得 Lambda"""
-import json
+"""Todo1件取得 Lambda（EventBridge起動対応）"""
 from shared.db_connection import get_cursor
 from shared.sql_loader import execute_sql_file
 
 
 def lambda_handler(event, context):
-    """指定IDのTodoを取得する"""
-    try:
-        # パスパラメータからIDを取得
-        path_params = event.get("pathParameters", {}) or {}
-        todo_id = path_params.get("id")
+    """
+    指定IDのTodoを取得する
 
-        if not todo_id:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "id is required"}),
-            }
+    EventBridge Event:
+        detail:
+            id: int (required) - Todo ID
+    """
+    # EventBridgeからのパラメータを取得
+    detail = event.get("detail", {})
+    todo_id = detail.get("id")
 
-        with get_cursor() as (conn, cur):
-            rows = execute_sql_file(cur, "select_todo_by_id.sql", {"id": todo_id})
+    print(f"[get_todo] Parameters: id={todo_id}")
 
-            if not rows:
-                return {
-                    "statusCode": 404,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Todo not found"}),
-                }
+    if not todo_id:
+        raise ValueError("id is required in detail")
 
-            todo = dict(rows[0])
-            todo["created_at"] = todo["created_at"].isoformat()
-            todo["updated_at"] = todo["updated_at"].isoformat()
+    with get_cursor() as (_, cur):
+        rows = execute_sql_file(cur, "select_todo_by_id.sql", {"id": todo_id})
 
-        return {
-            "statusCode": 200,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps(todo, ensure_ascii=False),
-        }
+        if not rows:
+            raise LookupError(f"Todo not found: id={todo_id}")
 
-    except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)}),
-        }
+        todo = dict(rows[0])
+        todo["created_at"] = todo["created_at"].isoformat()
+        todo["updated_at"] = todo["updated_at"].isoformat()
+
+    result = {
+        "success": True,
+        "todo": todo,
+    }
+
+    print(f"[get_todo] Found todo: id={todo['id']}, title={todo['title']}")
+    return result

@@ -1,8 +1,5 @@
 {
-  "httpMethod": "POST",
-  "path": "/batch",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": "{\"action\": \"delete_completed\"}"
+  "detail": {
+    "action": "delete_completed"
+  }
 }

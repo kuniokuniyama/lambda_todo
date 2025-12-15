@@ -1,7 +1,3 @@
 {
-  "httpMethod": "GET",
-  "path": "/todos",
-  "headers": {
-    "Content-Type": "application/json"
-  }
+  "detail": {}
 }

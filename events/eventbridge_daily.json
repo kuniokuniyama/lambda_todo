@@ -1,0 +1,14 @@
+{
+  "version": "0",
+  "id": "test-event-001",
+  "detail-type": "Scheduled Event",
+  "source": "aws.events",
+  "account": "123456789012",
+  "time": "2024-01-15T09:00:00Z",
+  "region": "ap-northeast-1",
+  "resources": [],
+  "detail": {
+    "process_type": "daily_batch",
+    "target_date": "2024-01-15"
+  }
+}

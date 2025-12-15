@@ -1,50 +1,45 @@
-"""Todo新規作成 Lambda"""
-import json
+"""Todo新規作成 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction
 from shared.sql_loader import execute_sql_file
 
 
 def lambda_handler(event, context):
-    """新規Todoを作成する"""
-    try:
-        # リクエストボディを解析
-        body = json.loads(event.get("body", "{}"))
-        title = body.get("title")
+    """
+    新規Todoを作成する
 
-        if not title:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "title is required"}),
-            }
+    EventBridge Event:
+        detail:
+            title: str (required) - Todoタイトル
+            description: str (optional) - 説明
+            completed: bool (optional) - 完了状態（デフォルト: False）
+    """
+    # EventBridgeからのパラメータを取得
+    detail = event.get("detail", {})
+    title = detail.get("title")
+    description = detail.get("description", "")
+    completed = detail.get("completed", False)
 
-        params = {
-            "title": title,
-            "description": body.get("description", ""),
-            "completed": body.get("completed", False),
-        }
+    print(f"[create_todo] Parameters: title={title}, description={description}, completed={completed}")
 
-        with transaction() as (conn, cur):
-            rows = execute_sql_file(cur, "insert_todo.sql", params)
-            todo = dict(rows[0])
-            todo["created_at"] = todo["created_at"].isoformat()
-            todo["updated_at"] = todo["updated_at"].isoformat()
+    if not title:
+        raise ValueError("title is required in detail")
 
-        return {
-            "statusCode": 201,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps(todo, ensure_ascii=False),
-        }
+    params = {
+        "title": title,
+        "description": description,
+        "completed": completed,
+    }
 
-    except json.JSONDecodeError:
-        return {
-            "statusCode": 400,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Invalid JSON"}),
-        }
-    except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)}),
-        }
+    with transaction() as (_, cur):
+        rows = execute_sql_file(cur, "insert_todo.sql", params)
+        todo = dict(rows[0])
+        todo["created_at"] = todo["created_at"].isoformat()
+        todo["updated_at"] = todo["updated_at"].isoformat()
+
+    result = {
+        "success": True,
+        "todo": todo,
+    }
+
+    print(f"[create_todo] Created todo: id={todo['id']}")
+    return result

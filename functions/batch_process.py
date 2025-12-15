@@ -1,5 +1,4 @@
-"""バッチ処理 Lambda（ストアドプロシージャ/関数呼び出し）"""
-import json
+"""バッチ処理 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction, get_cursor
 
 
@@ -43,78 +42,73 @@ def call_function(cursor, function_name: str, params: tuple = None):
 
 
 def lambda_handler(event, context):
-    """バッチ処理を実行する"""
-    try:
-        body = json.loads(event.get("body", "{}"))
-        action = body.get("action")
+    """
+    バッチ処理を実行する
 
-        result = {}
+    EventBridge Event:
+        detail:
+            action: str (required) - 実行するアクション
+                - delete_completed: 完了済みTodoを削除
+                - reset_all: 全Todoを未完了にリセット
+                - get_count: Todo件数を取得
+                - get_completion_rate: 完了率を取得
+                - get_stats: 統計情報を一括取得
+    """
+    # EventBridgeからのパラメータを取得
+    detail = event.get("detail", {})
+    action = detail.get("action")
 
-        if action == "delete_completed":
-            # 完了済みTodoを削除（プロシージャ）
-            with transaction() as (conn, cur):
-                call_procedure(cur, "delete_completed_todos")
-                result["message"] = "Completed todos deleted"
+    print(f"[batch_process] Action: {action}")
 
-        elif action == "reset_all":
-            # 全Todoを未完了にリセット（プロシージャ）
-            with transaction() as (conn, cur):
-                call_procedure(cur, "reset_all_todos")
-                result["message"] = "All todos reset to incomplete"
+    if not action:
+        raise ValueError("action is required in detail")
 
-        elif action == "get_count":
-            # Todo件数を取得（関数）
-            with get_cursor() as (conn, cur):
-                count = call_function(cur, "get_todo_count")
-                result["count"] = count
+    result = {"action": action}
 
-        elif action == "get_completion_rate":
-            # 完了率を取得（関数）
-            with get_cursor() as (conn, cur):
-                rate = call_function(cur, "get_completion_rate")
-                result["completion_rate"] = float(rate)
+    if action == "delete_completed":
+        # 完了済みTodoを削除（プロシージャ）
+        with transaction() as (_, cur):
+            call_procedure(cur, "delete_completed_todos")
+            result["message"] = "Completed todos deleted"
 
-        elif action == "get_stats":
-            # 統計情報を一括取得（複数関数呼び出し）
-            with get_cursor() as (conn, cur):
-                count = call_function(cur, "get_todo_count")
-                rate = call_function(cur, "get_completion_rate")
-                result["stats"] = {
-                    "total_count": count,
-                    "completion_rate": float(rate),
-                }
+    elif action == "reset_all":
+        # 全Todoを未完了にリセット（プロシージャ）
+        with transaction() as (_, cur):
+            call_procedure(cur, "reset_all_todos")
+            result["message"] = "All todos reset to incomplete"
 
-        else:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({
-                    "error": "Invalid action",
-                    "valid_actions": [
-                        "delete_completed",
-                        "reset_all",
-                        "get_count",
-                        "get_completion_rate",
-                        "get_stats",
-                    ]
-                }),
+    elif action == "get_count":
+        # Todo件数を取得（関数）
+        with get_cursor() as (_, cur):
+            count = call_function(cur, "get_todo_count")
+            result["count"] = count
+
+    elif action == "get_completion_rate":
+        # 完了率を取得（関数）
+        with get_cursor() as (_, cur):
+            rate = call_function(cur, "get_completion_rate")
+            result["completion_rate"] = float(rate)
+
+    elif action == "get_stats":
+        # 統計情報を一括取得（複数関数呼び出し）
+        with get_cursor() as (_, cur):
+            count = call_function(cur, "get_todo_count")
+            rate = call_function(cur, "get_completion_rate")
+            result["stats"] = {
+                "total_count": count,
+                "completion_rate": float(rate),
             }
 
-        return {
-            "statusCode": 200,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps(result, ensure_ascii=False),
-        }
+    else:
+        valid_actions = [
+            "delete_completed",
+            "reset_all",
+            "get_count",
+            "get_completion_rate",
+            "get_stats",
+        ]
+        raise ValueError(f"Invalid action: {action}. Valid actions: {valid_actions}")
 
-    except json.JSONDecodeError:
-        return {
-            "statusCode": 400,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Invalid JSON"}),
-        }
-    except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)}),
-        }
+    result["success"] = True
+    print(f"[batch_process] Result: {result}")
+    return result

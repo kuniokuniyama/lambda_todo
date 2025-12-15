@@ -1,0 +1,14 @@
+{
+  "version": "0",
+  "id": "test-event-002",
+  "detail-type": "Scheduled Event",
+  "source": "aws.events",
+  "account": "123456789012",
+  "time": "2024-01-15T23:00:00Z",
+  "region": "ap-northeast-1",
+  "resources": [],
+  "detail": {
+    "process_type": "cleanup",
+    "retention_days": 30
+  }
+}

@@ -1,42 +1,35 @@
-"""Todo削除 Lambda"""
-import json
+"""Todo削除 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction
 from shared.sql_loader import execute_sql_file
 
 
 def lambda_handler(event, context):
-    """指定IDのTodoを削除する"""
-    try:
-        # パスパラメータからIDを取得
-        path_params = event.get("pathParameters", {}) or {}
-        todo_id = path_params.get("id")
+    """
+    指定IDのTodoを削除する
 
-        if not todo_id:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "id is required"}),
-            }
+    EventBridge Event:
+        detail:
+            id: int (required) - Todo ID
+    """
+    # EventBridgeからのパラメータを取得
+    detail = event.get("detail", {})
+    todo_id = detail.get("id")
 
-        with transaction() as (conn, cur):
-            rows = execute_sql_file(cur, "delete_todo.sql", {"id": todo_id})
+    print(f"[delete_todo] Parameters: id={todo_id}")
 
-            if not rows:
-                return {
-                    "statusCode": 404,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Todo not found"}),
-                }
+    if not todo_id:
+        raise ValueError("id is required in detail")
 
-        return {
-            "statusCode": 204,
-            "headers": {"Content-Type": "application/json"},
-            "body": "",
-        }
+    with transaction() as (_, cur):
+        rows = execute_sql_file(cur, "delete_todo.sql", {"id": todo_id})
 
-    except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)}),
-        }
+        if not rows:
+            raise LookupError(f"Todo not found: id={todo_id}")
+
+    result = {
+        "success": True,
+        "deleted_id": todo_id,
+    }
+
+    print(f"[delete_todo] Deleted todo: id={todo_id}")
+    return result

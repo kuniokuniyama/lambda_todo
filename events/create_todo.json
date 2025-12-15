@@ -1,8 +1,7 @@
 {
-  "httpMethod": "POST",
-  "path": "/todos",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": "{\"title\": \"テストTodo\", \"description\": \"テスト説明\"}"
+  "detail": {
+    "title": "サンプルTodo",
+    "description": "これはテスト用のTodoです",
+    "completed": false
+  }
 }

@@ -12,3 +12,6 @@ wheels/
 # AWS SAM
 .aws-sam/
 samconfig.toml
+
+# Serena
+.serena/
