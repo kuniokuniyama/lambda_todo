@@ -1,10 +1,10 @@
 """Todo一覧取得 Lambda（EventBridge起動対応）"""
 from shared.db_connection import get_cursor
 from shared.sql_loader import execute_sql_file
-from shared.logger import log_handler
+from shared.logger import handler_wrapper
 
 
-@log_handler(name="Todo一覧取得")
+@handler_wrapper(name="Todo一覧取得")
 def lambda_handler(event, context):
     """Todo一覧を取得する"""
     with get_cursor() as (conn, cur):

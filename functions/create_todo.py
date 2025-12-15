@@ -1,16 +1,21 @@
 """Todo新規作成 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction
 from shared.sql_loader import execute_sql_file
-from shared.logger import log_handler
+from shared.logger import handler_wrapper
+from shared.exceptions import ValidationError
 
 
-@log_handler(name="Todo新規作成")
+@handler_wrapper(name="Todo新規作成")
 def lambda_handler(event, context):
     """新規Todoを作成する"""
     detail = event.get("detail", {})
     title = detail.get("title")
     description = detail.get("description", "")
     completed = detail.get("completed", False)
+
+    # バリデーション
+    if not title:
+        raise ValidationError("titleは必須です", field="title")
 
     params = {
         "title": title,

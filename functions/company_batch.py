@@ -1,16 +1,31 @@
 """会社別バッチ処理 Lambda（実案件想定のサンプル）"""
 from shared.db_connection import get_cursor, transaction
 from shared.company_schema import get_schema_for_company
-from shared.logger import log_handler, logger
+from shared.logger import handler_wrapper, logger
+from shared.exceptions import ValidationError
 
 
-@log_handler(name="会社別バッチ処理")
+@handler_wrapper(name="会社別バッチ処理")
 def lambda_handler(event, context):
     """会社コードに応じたスキーマでバッチ処理を実行する"""
     detail = event.get("detail", {})
     company_code = detail.get("company_code")
     process_type = detail.get("process_type")
     target_date = detail.get("target_date")
+
+    # バリデーション
+    if not company_code:
+        raise ValidationError("company_codeは必須です", field="company_code")
+    if not process_type:
+        raise ValidationError("process_typeは必須です", field="process_type")
+
+    valid_types = ["daily_summary", "monthly_close", "data_sync"]
+    if process_type not in valid_types:
+        raise ValidationError(
+            f"無効なprocess_typeです: {process_type}",
+            field="process_type",
+            details={"valid_types": valid_types}
+        )
 
     # 会社コードからスキーマを決定（デコレータで自動設定済み）
     schema = get_schema_for_company(company_code)

@@ -1,9 +1,14 @@
-"""ロガー共通モジュール（AWS Lambda Powertools カスタムラッパー）"""
+"""ロガー共通モジュール（AWS Lambda Powertools カスタムラッパー）
+
+ログ出力とエラーハンドリングを統合したデコレータを提供
+"""
 import functools
 import time
 from typing import Any, Callable, Optional
 
 from aws_lambda_powertools import Logger
+
+from shared.exceptions import AppError, ValidationError, NotFoundError
 
 # ベースロガー
 _base_logger = Logger(service="todo-api")
@@ -49,9 +54,10 @@ class AppLogger:
 
     def clear_context(self) -> None:
         """コンテキストをクリアする"""
+        keys_to_remove = list(self._context.keys())
         self._context = {}
-        # Powertoolsのキーもクリア（新しいインスタンスで対応）
-        self._logger.remove_keys(list(self._context.keys()))
+        if keys_to_remove:
+            self._logger.remove_keys(keys_to_remove)
 
     def _merge_extra(self, extra: Optional[dict] = None) -> dict:
         """コンテキストとextraをマージする"""
@@ -85,17 +91,17 @@ class AppLogger:
 logger = AppLogger()
 
 
-def log_handler(
+def handler_wrapper(
     name: Optional[str] = None,
     log_event: bool = False
 ) -> Callable:
     """
-    Lambda関数用デコレータ
+    Lambda関数用統合デコレータ
 
     機能:
     - 処理開始/終了の自動ログ出力
     - 処理時間の自動計測
-    - エラー時の自動ログ出力
+    - エラーハンドリング（AppError系は適切なレスポンスに変換）
     - EventBridgeのdetailからコンテキスト自動抽出
 
     Args:
@@ -103,13 +109,23 @@ def log_handler(
         log_event: イベント内容をログ出力するか
 
     Usage:
-        @log_handler(name="Todo一覧取得")
+        @handler_wrapper(name="Todo一覧取得")
         def lambda_handler(event, context):
             ...
+
+    エラーレスポンス形式:
+        {
+            "success": False,
+            "error": {
+                "error_code": "VALIDATION_ERROR",
+                "message": "titleは必須です",
+                "details": {"field": "title"}
+            }
+        }
     """
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
-        def wrapper(event: dict, context: Any) -> Any:
+        def wrapper(event: dict, context: Any) -> dict:
             handler_name = name or func.__name__
             start_time = time.time()
 
@@ -146,11 +162,30 @@ def log_handler(
                 )
                 return result
 
+            except AppError as e:
+                # アプリケーションエラー（想定内エラー）
+                elapsed_ms = (time.time() - start_time) * 1000
+                logger.warning(
+                    f"{handler_name} - AppError",
+                    extra={
+                        "handler": handler_name,
+                        "elapsed_ms": round(elapsed_ms, 2),
+                        "error_code": e.error_code,
+                        "error_message": e.message,
+                        "error_details": e.details,
+                        "success": False
+                    }
+                )
+                return {
+                    "success": False,
+                    "error": e.to_dict()
+                }
+
             except Exception as e:
-                # エラーログ
+                # 予期しないエラー
                 elapsed_ms = (time.time() - start_time) * 1000
                 logger.exception(
-                    f"{handler_name} - Error",
+                    f"{handler_name} - UnexpectedError",
                     extra={
                         "handler": handler_name,
                         "elapsed_ms": round(elapsed_ms, 2),
@@ -159,7 +194,17 @@ def log_handler(
                         "success": False
                     }
                 )
-                raise
+                return {
+                    "success": False,
+                    "error": {
+                        "error_code": "INTERNAL_ERROR",
+                        "message": "予期しないエラーが発生しました",
+                        "details": {
+                            "error_type": type(e).__name__,
+                            "error_message": str(e)
+                        }
+                    }
+                }
 
             finally:
                 # コンテキストをクリア
@@ -167,3 +212,5 @@ def log_handler(
 
         return wrapper
     return decorator
+
+
