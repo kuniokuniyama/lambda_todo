@@ -1,0 +1,14 @@
+[project]
+name = "todo-api"
+version = "0.1.0"
+description = "Todo API with AWS SAM and PostgreSQL"
+requires-python = ">=3.12"
+dependencies = [
+    "psycopg2-binary>=2.9.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-env>=1.1.0",
+]
