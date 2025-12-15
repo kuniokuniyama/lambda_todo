@@ -1,8 +1,10 @@
 """会社別バッチ処理 Lambda（実案件想定のサンプル）"""
 from shared.db_connection import get_cursor, transaction
 from shared.company_schema import get_schema_for_company
+from shared.logger import log_handler, logger
 
 
+@log_handler(name="会社別バッチ処理")
 def lambda_handler(event, context):
     """会社コードに応じたスキーマでバッチ処理を実行する"""
     detail = event.get("detail", {})
@@ -10,11 +12,8 @@ def lambda_handler(event, context):
     process_type = detail.get("process_type")
     target_date = detail.get("target_date")
 
-    print(f"[company_batch] company_code={company_code}, process_type={process_type}, target_date={target_date}")
-
-    # 会社コードからスキーマを決定
+    # 会社コードからスキーマを決定（デコレータで自動設定済み）
     schema = get_schema_for_company(company_code)
-    print(f"[company_batch] Resolved schema: {schema}")
 
     # 処理タイプに応じた処理を実行
     if process_type == "daily_summary":
@@ -29,13 +28,12 @@ def lambda_handler(event, context):
     result["process_type"] = process_type
     result["success"] = True
 
-    print(f"[company_batch] Result: {result}")
     return result
 
 
 def execute_daily_summary(schema: str, target_date: str = None) -> dict:
     """日次集計処理"""
-    print(f"[daily_summary] schema={schema}, target_date={target_date}")
+    logger.info("日次集計処理 開始", extra={"target_date": target_date})
 
     with get_cursor(schema) as (conn, cur):
         cur.execute("""
@@ -56,7 +54,7 @@ def execute_daily_summary(schema: str, target_date: str = None) -> dict:
 
 def execute_monthly_close(schema: str, target_date: str = None) -> dict:
     """月次締め処理"""
-    print(f"[monthly_close] schema={schema}, target_date={target_date}")
+    logger.info("月次締め処理 開始", extra={"target_date": target_date})
 
     with transaction(schema) as (conn, cur):
         cur.execute("""
@@ -68,6 +66,8 @@ def execute_monthly_close(schema: str, target_date: str = None) -> dict:
         """)
         closed_ids = [row["id"] for row in cur.fetchall()]
 
+    logger.info("月次締め処理 完了", extra={"closed_count": len(closed_ids)})
+
     return {
         "message": "Monthly close completed",
         "target_month": target_date,
@@ -78,7 +78,7 @@ def execute_monthly_close(schema: str, target_date: str = None) -> dict:
 
 def execute_data_sync(schema: str) -> dict:
     """データ同期処理"""
-    print(f"[data_sync] schema={schema}")
+    logger.info("データ同期処理 開始")
 
     with get_cursor(schema) as (conn, cur):
         cur.execute("SELECT COUNT(*) as count FROM todos")
@@ -96,6 +96,8 @@ def execute_data_sync(schema: str) -> dict:
             record = dict(row)
             record["updated_at"] = record["updated_at"].isoformat()
             recent_records.append(record)
+
+    logger.info("データ同期処理 完了", extra={"total_records": total_count})
 
     return {
         "message": "Data sync completed",

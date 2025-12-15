@@ -1,5 +1,6 @@
 """バッチ処理 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction, get_cursor
+from shared.logger import log_handler
 
 
 def call_procedure(cursor, procedure_name: str, params: tuple = None):
@@ -23,12 +24,11 @@ def call_function(cursor, function_name: str, params: tuple = None):
     return None
 
 
+@log_handler(name="バッチ処理")
 def lambda_handler(event, context):
     """バッチ処理を実行する"""
     detail = event.get("detail", {})
     action = detail.get("action")
-
-    print(f"[batch_process] action={action}")
 
     result = {"action": action}
 
@@ -62,5 +62,4 @@ def lambda_handler(event, context):
             }
 
     result["success"] = True
-    print(f"[batch_process] Result: {result}")
     return result

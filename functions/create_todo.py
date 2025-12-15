@@ -1,16 +1,16 @@
 """Todo新規作成 Lambda（EventBridge起動対応）"""
 from shared.db_connection import transaction
 from shared.sql_loader import execute_sql_file
+from shared.logger import log_handler
 
 
+@log_handler(name="Todo新規作成")
 def lambda_handler(event, context):
     """新規Todoを作成する"""
     detail = event.get("detail", {})
     title = detail.get("title")
     description = detail.get("description", "")
     completed = detail.get("completed", False)
-
-    print(f"[create_todo] title={title}, description={description}, completed={completed}")
 
     params = {
         "title": title,
@@ -24,7 +24,6 @@ def lambda_handler(event, context):
         todo["created_at"] = todo["created_at"].isoformat()
         todo["updated_at"] = todo["updated_at"].isoformat()
 
-    print(f"[create_todo] Created todo: id={todo['id']}")
     return {
         "success": True,
         "todo": todo,

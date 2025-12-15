@@ -1,12 +1,12 @@
 """Todo一覧取得 Lambda（EventBridge起動対応）"""
 from shared.db_connection import get_cursor
 from shared.sql_loader import execute_sql_file
+from shared.logger import log_handler
 
 
+@log_handler(name="Todo一覧取得")
 def lambda_handler(event, context):
     """Todo一覧を取得する"""
-    print("[list_todos] Start")
-
     with get_cursor() as (conn, cur):
         rows = execute_sql_file(cur, "select_todos.sql")
 
@@ -17,7 +17,6 @@ def lambda_handler(event, context):
             todo["updated_at"] = todo["updated_at"].isoformat()
             todos.append(todo)
 
-    print(f"[list_todos] Result: {len(todos)} todos found")
     return {
         "success": True,
         "todos": todos,
