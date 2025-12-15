@@ -127,6 +127,7 @@ def handler_wrapper(
         @functools.wraps(func)
         def wrapper(event: dict, context: Any) -> dict:
             handler_name = name or func.__name__
+            module_name = func.__module__
             start_time = time.time()
 
             # EventBridgeのdetailからコンテキストを自動抽出
@@ -141,7 +142,7 @@ def handler_wrapper(
                     logger.set_context(company_code=company_code)
 
             # 開始ログ
-            start_extra = {"handler": handler_name}
+            start_extra = {"handler": handler_name, "module": module_name}
             if log_event:
                 start_extra["event"] = event
             logger.info(f"{handler_name} - Start", extra=start_extra)
@@ -156,6 +157,7 @@ def handler_wrapper(
                     f"{handler_name} - Completed",
                     extra={
                         "handler": handler_name,
+                        "module": module_name,
                         "elapsed_ms": round(elapsed_ms, 2),
                         "success": True
                     }
@@ -169,6 +171,7 @@ def handler_wrapper(
                     f"{handler_name} - AppError",
                     extra={
                         "handler": handler_name,
+                        "module": module_name,
                         "elapsed_ms": round(elapsed_ms, 2),
                         "error_code": e.error_code,
                         "error_message": e.message,
@@ -188,6 +191,7 @@ def handler_wrapper(
                     f"{handler_name} - UnexpectedError",
                     extra={
                         "handler": handler_name,
+                        "module": module_name,
                         "elapsed_ms": round(elapsed_ms, 2),
                         "error_type": type(e).__name__,
                         "error_message": str(e),
