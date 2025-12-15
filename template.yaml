@@ -13,7 +13,6 @@ Globals:
       Variables:
         # Secrets Manager設定
         DB_SECRET_NAME: !Ref DbSecretName
-        DB_DEFAULT_SCHEMA: !Ref DbDefaultSchema
         # LocalStack使用時のみ設定（本番では空）
         LOCALSTACK_ENDPOINT: !Ref LocalStackEndpoint
 
@@ -22,16 +21,22 @@ Parameters:
     Type: String
     Default: /myapp/db/config
     Description: Secrets Manager secret name for DB config
-  DbDefaultSchema:
-    Type: String
-    Default: default
-    Description: Default schema name
   LocalStackEndpoint:
     Type: String
-    Default: ""
-    Description: LocalStack endpoint URL (empty for production)
+    Default: "http://host.docker.internal:4566"
+    Description: LocalStack endpoint URL for local dev (override with empty string for production)
 
 Resources:
+  # 会社別バッチ処理（実案件想定のサンプル）
+  CompanyBatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions.company_batch.lambda_handler
+      Description: 会社コード指定のバッチ処理（日次集計・月次締め・データ同期）
+      Timeout: 300
+
+  # 以下は学習用サンプル関数
   ListTodosFunction:
     Type: AWS::Serverless::Function
     Properties:

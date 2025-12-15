@@ -4,9 +4,11 @@
 echo "Creating secrets in LocalStack..."
 
 # DB接続情報のシークレットを作成
+# 会社コードに対応するスキーマを定義
+# テスト用: 全スキーマがtododbを使用（実環境では会社ごとに異なるDB）
 awslocal secretsmanager create-secret \
   --name /myapp/db/config \
-  --description "Database connection configuration for multiple schemas" \
+  --description "Database connection configuration for multiple company schemas" \
   --secret-string '{
     "host": "host.docker.internal",
     "port": 5432,
@@ -16,35 +18,40 @@ awslocal secretsmanager create-secret \
         "username": "postgres",
         "password": "postgres"
       },
-      "order": {
-        "database": "orderdb",
-        "username": "order_user",
-        "password": "order_pass"
+      "company_a": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       },
-      "inventory": {
-        "database": "inventorydb",
-        "username": "inv_user",
-        "password": "inv_pass"
+      "company_b": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       },
-      "customer": {
-        "database": "customerdb",
-        "username": "cust_user",
-        "password": "cust_pass"
+      "company_c": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       },
-      "product": {
-        "database": "productdb",
-        "username": "prod_user",
-        "password": "prod_pass"
+      "company_d": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       },
-      "payment": {
-        "database": "paymentdb",
-        "username": "pay_user",
-        "password": "pay_pass"
+      "company_e": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       },
-      "shipping": {
-        "database": "shippingdb",
-        "username": "ship_user",
-        "password": "ship_pass"
+      "company_f": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
+      },
+      "company_g": {
+        "database": "tododb",
+        "username": "postgres",
+        "password": "postgres"
       }
     }
   }'
