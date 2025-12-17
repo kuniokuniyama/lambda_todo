@@ -1,4 +1,4 @@
-.PHONY: help install install-ci lock-check lint format test clean docker-up docker-down sam-local sam-invoke sam-build
+.PHONY: help install lock lint format test clean docker-up docker-down sam-local sam-invoke sam-build
 
 # デフォルトターゲット
 help:
@@ -6,8 +6,7 @@ help:
 	@echo ""
 	@echo "  セットアップ"
 	@echo "    make install       - 依存関係をインストール"
-	@echo "    make install-ci    - CI用インストール (lockファイル検証付き)"
-	@echo "    make lock-check    - poetry.lock の整合性チェック"
+	@echo "    make lock          - pyproject.toml 編集後に実行 (lock更新 + install)"
 	@echo ""
 	@echo "  コード品質"
 	@echo "    make lint          - リンター実行 (ruff)"
@@ -37,14 +36,9 @@ help:
 install:
 	poetry install
 
-install-ci:
-	poetry install --no-interaction --sync
-	@echo "✅ 依存関係のインストール完了"
-
-lock-check:
-	@echo "🔍 poetry.lock の整合性をチェック中..."
-	poetry check --lock
-	@echo "✅ poetry.lock は pyproject.toml と整合しています"
+lock:
+	poetry lock
+	poetry install --sync
 
 # =============================================================================
 # コード品質
