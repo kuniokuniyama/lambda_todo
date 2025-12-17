@@ -1,12 +1,12 @@
-.PHONY: help install lock lint format test clean docker-up docker-down sam-local sam-invoke sam-build
+.PHONY: help setup install lint format test clean docker-up docker-down sam-local sam-invoke sam-build
 
 # デフォルトターゲット
 help:
 	@echo "利用可能なコマンド:"
 	@echo ""
 	@echo "  セットアップ"
-	@echo "    make install       - 依存関係をインストール"
-	@echo "    make lock          - pyproject.toml 編集後に実行 (lock更新 + install)"
+	@echo "    make setup         - 開発環境の初期セットアップ (DevContainer用)"
+	@echo "    make install       - 依存関係をインストール (lock更新 + install)"
 	@echo ""
 	@echo "  コード品質"
 	@echo "    make lint          - リンター実行 (ruff)"
@@ -33,10 +33,16 @@ help:
 # =============================================================================
 # セットアップ
 # =============================================================================
-install:
-	poetry install
+setup:
+	python -m pip install --upgrade pip
+	python -m pip install pipx
+	pipx ensurepath
+	pipx install poetry
+	pipx install aws-sam-cli
+	poetry config virtualenvs.in-project true
+	poetry install --no-interaction --sync
 
-lock:
+install:
 	poetry lock
 	poetry install --sync
 

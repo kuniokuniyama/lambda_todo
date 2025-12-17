@@ -13,7 +13,7 @@
       "version": "3.12.10"
     }
   },
-  "postCreateCommand": "python -m pip install --upgrade pip && python -m pip install pipx && pipx ensurepath && pipx install poetry && pipx install aws-sam-cli && poetry config virtualenvs.in-project true && poetry install --no-interaction --sync",
+  "postCreateCommand": "make setup",
   "customizations": {
     "vscode": {
       "extensions": [
