@@ -40,11 +40,11 @@ setup:
 	pipx install poetry
 	pipx install aws-sam-cli
 	poetry config virtualenvs.in-project true
-	poetry install --no-interaction --sync
+	poetry sync --no-interaction
 
 install:
 	poetry lock
-	poetry install --sync
+	poetry sync
 
 # =============================================================================
 # コード品質
@@ -115,11 +115,3 @@ clean:
 	rm -rf .aws-sam/
 	rm -rf .pytest_cache/
 	rm -rf .ruff_cache/
-	rm -rf __pycache__/
-	rm -rf functions/__pycache__/
-	rm -rf shared/__pycache__/
-	rm -rf tests/__pycache__/
-	rm -rf .coverage
-	rm -rf htmlcov/
-	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
