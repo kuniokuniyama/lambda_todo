@@ -1,0 +1,59 @@
+{
+  "name": "Lambda Dev Environment",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": true,
+      "installDockerBuildx": true,
+      "installDockerComposeSwitch": false,
+      "dockerDashComposeVersion": "none"
+    },
+    "ghcr.io/devcontainers/features/aws-cli:1": {},
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12.10"
+    }
+  },
+  "postCreateCommand": "python -m pip install --upgrade pip && python -m pip install pipx && pipx ensurepath && pipx install poetry && pipx install aws-sam-cli && poetry config virtualenvs.in-project true && poetry install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "amazonwebservices.aws-toolkit-vscode",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "charliermarsh.ruff",
+        "ms-python.isort",
+        "ms-python.black-formatter",
+        "ms-vscode.makefile-tools",
+        "njpwerner.autodocstring",
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+        "python.analysis.autoImportCompletions": true,
+        "[python]": {
+          "editor.defaultFormatter": "ms-python.black-formatter",
+          "editor.formatOnSave": true
+        },
+        "ruff.enable": true,
+        "editor.renderWhitespace": "boundary",
+        "workbench.colorCustomizations": {
+          "editorWhitespace.foreground": "#FFFFFF33"
+        },
+        "python.testing.pytestEnabled": true,
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestArgs": [
+          "tests"
+        ],
+        "aws.telemetry": false,
+        "aws.samcli.location": "/usr/local/py-utils/bin/sam",
+        "aws.samcliBuildInContainer": true,
+        "yaml.validate": true,
+        "autoDocstring.docstringFormat": "google",
+        "autoDocstring.includeName": true,
+        "autoDocstring.generateDocstringOnEnter": false
+      }
+    }
+  }
+}

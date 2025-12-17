@@ -1,8 +1,9 @@
 """Todo完了処理 Lambda（EventBridge起動対応）"""
+
 from shared.db_connection import transaction
-from shared.sql_loader import execute_sql_file
+from shared.exceptions import NotFoundError, ValidationError
 from shared.logger import handler_wrapper
-from shared.exceptions import ValidationError, NotFoundError
+from shared.sql_loader import execute_sql_file
 
 
 @handler_wrapper(name="Todo完了")
@@ -21,9 +22,7 @@ def lambda_handler(event, context):
         # 存在チェック
         if not rows:
             raise NotFoundError(
-                f"Todo(id={todo_id})が見つかりません",
-                resource="Todo",
-                resource_id=todo_id
+                f"Todo(id={todo_id})が見つかりません", resource="Todo", resource_id=todo_id
             )
 
         todo = dict(rows[0])

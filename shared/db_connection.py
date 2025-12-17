@@ -1,13 +1,14 @@
 """PostgreSQL 接続管理モジュール（複数スキーマ対応版）"""
+
 import os
+from contextlib import contextmanager
+
 import psycopg2
 from psycopg2 import errors as pg_errors
 from psycopg2.extras import RealDictCursor
-from contextlib import contextmanager
 
 from .exceptions import ConnectionError, DatabaseError, DuplicateRecordError
 from .secret_manager import get_schema_connection_params
-
 
 # デフォルトスキーマ名
 DEFAULT_SCHEMA = "default"

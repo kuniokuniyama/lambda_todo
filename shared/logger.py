@@ -2,13 +2,14 @@
 
 ログ出力とエラーハンドリングを統合したデコレータを提供
 """
+
 import functools
 import time
 from typing import Any, Callable, Optional
 
 from aws_lambda_powertools import Logger
 
-from shared.exceptions import AppError, ValidationError, NotFoundError
+from shared.exceptions import AppError
 
 # ベースロガー
 _base_logger = Logger(service="todo-api")
@@ -30,10 +31,7 @@ class AppLogger:
         self._context: dict[str, Any] = {}
 
     def set_context(
-        self,
-        company_code: Optional[str] = None,
-        schema: Optional[str] = None,
-        **kwargs
+        self, company_code: Optional[str] = None, schema: Optional[str] = None, **kwargs
     ) -> None:
         """
         ログコンテキストを設定する
@@ -91,10 +89,7 @@ class AppLogger:
 logger = AppLogger()
 
 
-def handler_wrapper(
-    name: Optional[str] = None,
-    log_event: bool = False
-) -> Callable:
+def handler_wrapper(name: Optional[str] = None, log_event: bool = False) -> Callable:
     """
     Lambda関数用統合デコレータ
 
@@ -123,6 +118,7 @@ def handler_wrapper(
             }
         }
     """
+
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         def wrapper(event: dict, context: Any) -> dict:
@@ -135,6 +131,7 @@ def handler_wrapper(
             company_code = detail.get("company_code")
             if company_code:
                 from shared.company_schema import get_schema_for_company
+
                 try:
                     schema = get_schema_for_company(company_code)
                     logger.set_context(company_code=company_code, schema=schema)
@@ -159,8 +156,8 @@ def handler_wrapper(
                         "handler": handler_name,
                         "module": module_name,
                         "elapsed_ms": round(elapsed_ms, 2),
-                        "success": True
-                    }
+                        "success": True,
+                    },
                 )
                 return result
 
@@ -176,13 +173,10 @@ def handler_wrapper(
                         "error_code": e.error_code,
                         "error_message": e.message,
                         "error_details": e.details,
-                        "success": False
-                    }
+                        "success": False,
+                    },
                 )
-                return {
-                    "success": False,
-                    "error": e.to_dict()
-                }
+                return {"success": False, "error": e.to_dict()}
 
             except Exception as e:
                 # 予期しないエラー
@@ -195,19 +189,16 @@ def handler_wrapper(
                         "elapsed_ms": round(elapsed_ms, 2),
                         "error_type": type(e).__name__,
                         "error_message": str(e),
-                        "success": False
-                    }
+                        "success": False,
+                    },
                 )
                 return {
                     "success": False,
                     "error": {
                         "error_code": "INTERNAL_ERROR",
                         "message": "予期しないエラーが発生しました",
-                        "details": {
-                            "error_type": type(e).__name__,
-                            "error_message": str(e)
-                        }
-                    }
+                        "details": {"error_type": type(e).__name__, "error_message": str(e)},
+                    },
                 }
 
             finally:
@@ -215,6 +206,5 @@ def handler_wrapper(
                 logger.clear_context()
 
         return wrapper
+
     return decorator
-
-

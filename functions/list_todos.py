@@ -1,7 +1,8 @@
 """Todo一覧取得 Lambda（EventBridge起動対応）"""
+
 from shared.db_connection import get_cursor
-from shared.sql_loader import execute_sql_file
 from shared.logger import handler_wrapper
+from shared.sql_loader import execute_sql_file
 
 
 @handler_wrapper(name="Todo一覧取得")

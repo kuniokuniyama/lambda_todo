@@ -1,7 +1,8 @@
 """バッチ処理 Lambda（EventBridge起動対応）"""
-from shared.db_connection import transaction, get_cursor
-from shared.logger import handler_wrapper
+
+from shared.db_connection import get_cursor, transaction
 from shared.exceptions import ValidationError
+from shared.logger import handler_wrapper
 
 
 def call_procedure(cursor, procedure_name: str, params: tuple = None):
@@ -35,12 +36,16 @@ def lambda_handler(event, context):
     if not action:
         raise ValidationError("actionは必須です", field="action")
 
-    valid_actions = ["delete_completed", "reset_all", "get_count", "get_completion_rate", "get_stats"]
+    valid_actions = [
+        "delete_completed",
+        "reset_all",
+        "get_count",
+        "get_completion_rate",
+        "get_stats",
+    ]
     if action not in valid_actions:
         raise ValidationError(
-            f"無効なactionです: {action}",
-            field="action",
-            details={"valid_actions": valid_actions}
+            f"無効なactionです: {action}", field="action", details={"valid_actions": valid_actions}
         )
 
     result = {"action": action}

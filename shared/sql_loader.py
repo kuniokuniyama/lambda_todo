@@ -1,4 +1,5 @@
 """SQLファイル読み込みモジュール"""
+
 import os
 from pathlib import Path
 from typing import Any

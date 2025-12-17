@@ -1,6 +1,6 @@
 """会社コードとスキーマのマッピング"""
-from typing import Optional
 
+from typing import Optional
 
 # 会社コード → スキーマ名のマッピング定数
 COMPANY_SCHEMA_MAP = {

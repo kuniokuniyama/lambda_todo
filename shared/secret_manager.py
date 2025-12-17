@@ -1,6 +1,7 @@
 """Secrets Manager から DB 接続情報を取得するモジュール"""
-import os
+
 import json
+import os
 from functools import lru_cache
 from typing import Optional
 
@@ -57,7 +58,7 @@ def _get_secret(secret_name: str) -> dict:
         print(f"[secret_manager] Fetching secret: {secret_name}")
         response = client.get_secret_value(SecretId=secret_name)
         secret_data = json.loads(response["SecretString"])
-        print(f"[secret_manager] Secret fetched successfully")
+        print("[secret_manager] Secret fetched successfully")
         return secret_data
     except ClientError as e:
         error_code = e.response.get("Error", {}).get("Code", "")

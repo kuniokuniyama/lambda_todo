@@ -1,4 +1,5 @@
 """APIレスポンス生成ユーティリティ"""
+
 import json
 from typing import Any
 
