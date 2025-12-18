@@ -9,8 +9,12 @@ Globals:
     MemorySize: 256
     Architectures:
       - x86_64
+    Tracing: Active  # X-Ray トレーシング有効化
     Environment:
       Variables:
+        # AWS Lambda Powertools 設定
+        POWERTOOLS_SERVICE_NAME: todo-api
+        POWERTOOLS_METRICS_NAMESPACE: TodoApp
         # Secrets Manager設定
         DB_SECRET_NAME: !Ref DbSecretName
         # LocalStack使用時のみ設定（本番では空）

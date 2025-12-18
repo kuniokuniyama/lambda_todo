@@ -14,8 +14,9 @@ os.environ["AWS_REGION"] = "ap-northeast-1"
 os.environ["DB_SECRET_NAME"] = "/myapp/db/config"
 os.environ["DB_DEFAULT_SCHEMA"] = "default"
 
-# X-Ray無効化（ローカルテスト用）
-os.environ["AWS_XRAY_SDK_ENABLED"] = "false"
+# X-Ray設定（ローカルテスト用）
+# "false" で無効化、削除またはコメントアウトで有効化
+# os.environ["AWS_XRAY_SDK_ENABLED"] = "false"
 
 
 def test_list_todos():
