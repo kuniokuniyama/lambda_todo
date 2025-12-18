@@ -3,9 +3,9 @@
 import os
 from contextlib import contextmanager
 
-import psycopg2
-from psycopg2 import errors as pg_errors
-from psycopg2.extras import RealDictCursor
+import psycopg
+from psycopg import errors as pg_errors
+from psycopg.rows import dict_row
 
 from .exceptions import ConnectionError, DatabaseError, DuplicateRecordError
 from .secret_manager import get_schema_connection_params
@@ -22,7 +22,7 @@ def get_db_config(schema: str = None) -> dict:
         schema: スキーマ名（省略時は環境変数または"default"）
 
     Returns:
-        psycopg2.connect()に渡せる辞書
+        psycopg.connect()に渡せる辞書
     """
     if schema is None:
         schema = os.environ.get("DB_DEFAULT_SCHEMA", DEFAULT_SCHEMA)
@@ -39,8 +39,8 @@ def get_connection(schema: str = None):
     """
     config = get_db_config(schema)
     try:
-        return psycopg2.connect(**config)
-    except psycopg2.OperationalError as e:
+        return psycopg.connect(**config)
+    except psycopg.OperationalError as e:
         raise ConnectionError(f"Database connection failed (schema={schema}): {e}")
 
 
@@ -51,7 +51,7 @@ def get_cursor(schema: str = None, dict_cursor: bool = True):
 
     Args:
         schema: スキーマ名（省略時はデフォルト）
-        dict_cursor: True の場合 RealDictCursor を使用
+        dict_cursor: True の場合 dict_row を使用
 
     Usage:
         with get_cursor("order") as (conn, cur):
@@ -63,14 +63,14 @@ def get_cursor(schema: str = None, dict_cursor: bool = True):
 
     try:
         conn = get_connection(schema_name)
-        cursor_factory = RealDictCursor if dict_cursor else None
-        cur = conn.cursor(cursor_factory=cursor_factory)
+        row_factory = dict_row if dict_cursor else None
+        cur = conn.cursor(row_factory=row_factory)
         yield conn, cur
-    except psycopg2.OperationalError as e:
+    except psycopg.OperationalError as e:
         raise ConnectionError(f"Database operation failed (schema={schema_name}): {e}")
     except pg_errors.UniqueViolation as e:
         raise DuplicateRecordError(f"Duplicate record: {e}")
-    except psycopg2.Error as e:
+    except psycopg.Error as e:
         raise DatabaseError(f"Database error: {e}")
     finally:
         if conn:
@@ -96,10 +96,10 @@ def transaction(schema: str = None):
 
     try:
         conn = get_connection(schema_name)
-        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur = conn.cursor(row_factory=dict_row)
         yield conn, cur
         conn.commit()
-    except psycopg2.OperationalError as e:
+    except psycopg.OperationalError as e:
         if conn:
             conn.rollback()
         raise ConnectionError(f"Database operation failed (schema={schema_name}): {e}")
@@ -107,7 +107,7 @@ def transaction(schema: str = None):
         if conn:
             conn.rollback()
         raise DuplicateRecordError(f"Duplicate record: {e}")
-    except psycopg2.Error as e:
+    except psycopg.Error as e:
         if conn:
             conn.rollback()
         raise DatabaseError(f"Database error: {e}")
@@ -147,7 +147,7 @@ def multi_schema_transaction(schemas: list):
         # 全スキーマに接続
         for schema in schemas:
             conn = get_connection(schema)
-            cur = conn.cursor(cursor_factory=RealDictCursor)
+            cur = conn.cursor(row_factory=dict_row)
             connections[schema] = {"connection": conn, "cursor": cur}
 
         yield connections
