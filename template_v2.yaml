@@ -1,0 +1,81 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Todo API v2 - クラスベースハンドラー (PostgreSQL Integration)
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.12
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        # Secrets Manager設定
+        DB_SECRET_NAME: !Ref DbSecretName
+        # LocalStack使用時のみ設定（本番では空）
+        LOCALSTACK_ENDPOINT: !Ref LocalStackEndpoint
+
+Parameters:
+  DbSecretName:
+    Type: String
+    Default: /myapp/db/config
+    Description: Secrets Manager secret name for DB config
+  LocalStackEndpoint:
+    Type: String
+    Default: "http://host.docker.internal:4566"
+    Description: LocalStack endpoint URL for local dev (override with empty string for production)
+
+Resources:
+  # 会社別バッチ処理（実案件想定のサンプル）
+  CompanyBatchFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.company_batch.lambda_handler
+      Description: 会社コード指定のバッチ処理（クラスベース版）
+      Timeout: 300
+
+  # 以下は学習用サンプル関数
+  ListTodosFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.list_todos.lambda_handler
+      Description: Todo一覧を取得（クラスベース版）
+
+  CreateTodoFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.create_todo.lambda_handler
+      Description: 新規Todoを作成（クラスベース版）
+
+  GetTodoFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.get_todo.lambda_handler
+      Description: 指定IDのTodoを取得（クラスベース版）
+
+  DeleteTodoFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.delete_todo.lambda_handler
+      Description: 指定IDのTodoを削除（クラスベース版）
+
+  CompleteTodoFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.complete_todo.lambda_handler
+      Description: Todoを完了状態に更新（クラスベース版）
+
+  BatchProcessFunctionV2:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.batch_process.lambda_handler
+      Description: バッチ処理（クラスベース版）
+      Timeout: 300
