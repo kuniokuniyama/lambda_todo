@@ -1,4 +1,4 @@
-.PHONY: help setup install lint format test clean docker-up docker-down sam-local sam-invoke sam-build
+.PHONY: help setup install check-env lint format test clean docker-up docker-down sam-local sam-invoke sam-build
 
 # デフォルトターゲット
 help:
@@ -7,6 +7,7 @@ help:
 	@echo "  セットアップ"
 	@echo "    make setup         - 開発環境の初期セットアップ (DevContainer用)"
 	@echo "    make install       - 依存関係をインストール (lock更新 + install)"
+	@echo "    make check-env     - 環境構築の確認"
 	@echo ""
 	@echo "  コード品質"
 	@echo "    make lint          - リンター実行 (ruff)"
@@ -40,11 +41,31 @@ setup:
 	pipx install poetry
 	pipx install aws-sam-cli
 	poetry config virtualenvs.in-project true
-	poetry sync --no-interaction
+	poetry install --extras dev --no-interaction
 
 install:
 	poetry lock
-	poetry sync
+	poetry install --extras dev
+
+check-env:
+	@echo "=== 環境構築の確認 ==="
+	@echo ""
+	@echo "Python:"
+	@python --version
+	@echo ""
+	@echo "Poetry:"
+	@poetry --version
+	@echo ""
+	@echo "SAM CLI:"
+	@sam --version
+	@echo ""
+	@echo "開発ツール:"
+	@poetry run ruff --version
+	@poetry run black --version
+	@poetry run isort --version
+	@echo ""
+	@echo "poetry.lock 整合性:"
+	@poetry check --lock
 
 # =============================================================================
 # コード品質

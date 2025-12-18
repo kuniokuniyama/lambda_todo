@@ -1,20 +1,24 @@
-[tool.poetry]
+[project]
 name = "lambda-app"
 version = "0.1.0"
 description = "AWS Lambda Python project"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aws-lambda-powertools>=3.23,<4",
+    "psycopg2-binary>=2.9,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "boto3>=1.42,<2",
+    "pytest>=9.0,<10",
+    "black>=25.12,<26",
+    "isort>=7.0,<8",
+    "ruff>=0.14,<1",
+]
+
+[tool.poetry]
 package-mode = false
-
-[tool.poetry.dependencies]
-python = ">=3.12,<3.13"
-aws-lambda-powertools = "^3.23"
-psycopg2-binary = "^2.9"
-
-[tool.poetry.group.dev.dependencies]
-boto3 = "^1.42"
-pytest = "^9.0"
-black = "^25.12"
-isort = "^7.0"
-ruff = "^0.14"
 
 [build-system]
 requires = ["poetry-core"]
