@@ -129,6 +129,8 @@ class BaseHandlerWithObservability(ABC):
             return self._handle_unexpected_error(e, start_time, handler_name, module_name)
 
         finally:
+            # メトリクスをCloudWatchに送信
+            self.metrics.flush_metrics()
             # コンテキストをクリア
             self.logger.clear_context()
 
