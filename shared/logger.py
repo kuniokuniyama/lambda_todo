@@ -1,13 +1,27 @@
-"""ロガー共通モジュール（AWS Lambda Powertools カスタムラッパー）
+"""ロガー共通モジュール（AWS Lambda Powertools 統合）
 
-ログ出力とエラーハンドリングを統合したデコレータを提供
+Logger, Tracer, Metrics を統合して提供。
+
+Usage:
+    from shared.logger import logger, tracer, metrics
+
+    # ログ出力
+    logger.info("message")
+
+    # トレーシング
+    @tracer.capture_method
+    def my_function():
+        ...
+
+    # メトリクス
+    metrics.add_metric(name="Count", value=1, unit=MetricUnit.Count)
 """
 
 import functools
 import time
 from typing import Any, Callable, Optional
 
-from aws_lambda_powertools import Logger
+from aws_lambda_powertools import Logger, Metrics, Tracer
 
 from shared.exceptions import AppError
 
@@ -87,6 +101,14 @@ class AppLogger:
 
 # シングルトンインスタンス
 logger = AppLogger()
+
+# Tracer インスタンス（X-Ray トレーシング用）
+# 環境変数 POWERTOOLS_SERVICE_NAME でサービス名を設定
+tracer = Tracer()
+
+# Metrics インスタンス（CloudWatch メトリクス用）
+# 環境変数 POWERTOOLS_METRICS_NAMESPACE で名前空間を設定
+metrics = Metrics()
 
 
 def handler_wrapper(name: Optional[str] = None, log_event: bool = False) -> Callable:
