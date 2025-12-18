@@ -273,7 +273,7 @@ class BaseHandlerWithObservability(ABC):
         """開始ログを出力"""
         self.logger.info(
             f"{handler_name} - Start",
-            extra={"handler": handler_name, "module": module_name},
+            extra={"handler": handler_name, "handler_module": module_name},
         )
 
     def _log_success(self, start_time: float, handler_name: str, module_name: str) -> None:
@@ -283,7 +283,7 @@ class BaseHandlerWithObservability(ABC):
             f"{handler_name} - Completed",
             extra={
                 "handler": handler_name,
-                "module": module_name,
+                "handler_module": module_name,
                 "elapsed_ms": round(elapsed_ms, 2),
                 "success": True,
             },
@@ -315,7 +315,7 @@ class BaseHandlerWithObservability(ABC):
             f"{handler_name} - AppError",
             extra={
                 "handler": handler_name,
-                "module": module_name,
+                "handler_module": module_name,
                 "elapsed_ms": round(elapsed_ms, 2),
                 "error_code": e.error_code,
                 "error_message": e.message,
@@ -334,7 +334,7 @@ class BaseHandlerWithObservability(ABC):
             f"{handler_name} - UnexpectedError",
             extra={
                 "handler": handler_name,
-                "module": module_name,
+                "handler_module": module_name,
                 "elapsed_ms": round(elapsed_ms, 2),
                 "error_type": type(e).__name__,
                 "error_message": str(e),

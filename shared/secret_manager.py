@@ -128,7 +128,7 @@ def get_schema_connection_params(schema: str, secret_name: str = None) -> dict:
     return {
         "host": config["host"],
         "port": config["port"],
-        "database": schema_config["database"],
+        "dbname": schema_config.get("dbname") or schema_config.get("database"),
         "user": schema_config["username"],
         "password": schema_config["password"],
         "connect_timeout": int(os.environ.get("DB_CONNECT_TIMEOUT", "10")),
