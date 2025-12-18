@@ -16,7 +16,9 @@ class CompanyBatchHandler(BaseHandler):
     before_handle()でバリデーションを行う例
     """
 
-    name = "会社別バッチ処理"
+    @property
+    def name(self) -> str:
+        return "会社別バッチ処理"
 
     VALID_PROCESS_TYPES = ["daily_summary", "monthly_close", "data_sync"]
 

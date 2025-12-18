@@ -9,7 +9,9 @@ from shared.sql_loader import execute_sql_file
 class DeleteTodoHandler(BaseHandler):
     """指定IDのTodoを削除するハンドラー"""
 
-    name = "Todo削除"
+    @property
+    def name(self) -> str:
+        return "Todo削除"
 
     def handle(self, event: dict, context) -> dict:
         """指定IDのTodoを削除する"""

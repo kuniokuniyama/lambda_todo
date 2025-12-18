@@ -8,7 +8,9 @@ from shared.exceptions import ValidationError
 class BatchProcessHandler(BaseHandler):
     """バッチ処理を実行するハンドラー"""
 
-    name = "バッチ処理"
+    @property
+    def name(self) -> str:
+        return "バッチ処理"
 
     VALID_ACTIONS = [
         "delete_completed",

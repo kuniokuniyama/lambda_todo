@@ -9,7 +9,9 @@ from shared.sql_loader import execute_sql_file
 class CreateTodoHandler(BaseHandler):
     """新規Todoを作成するハンドラー"""
 
-    name = "Todo新規作成"
+    @property
+    def name(self) -> str:
+        return "Todo新規作成"
 
     def handle(self, event: dict, context) -> dict:
         """新規Todoを作成する"""

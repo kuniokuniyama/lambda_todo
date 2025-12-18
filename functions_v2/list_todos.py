@@ -8,7 +8,9 @@ from shared.sql_loader import execute_sql_file
 class ListTodosHandler(BaseHandler):
     """Todo一覧を取得するハンドラー"""
 
-    name = "Todo一覧取得"
+    @property
+    def name(self) -> str:
+        return "Todo一覧取得"
 
     def handle(self, event: dict, context) -> dict:
         """Todo一覧を取得する"""

@@ -12,7 +12,9 @@ Javaライクな継承パターンを好むチーム向け。
 
 Usage:
     class ListTodosHandler(BaseHandler):
-        name = "Todo一覧取得"
+        @property
+        def name(self) -> str:
+            return "Todo一覧取得"
 
         def handle(self, event: dict, context) -> dict:
             return {"success": True, "todos": [...]}
@@ -34,12 +36,15 @@ class BaseHandler(ABC):
     Lambda関数のベースハンドラー（Template Methodパターン）
 
     Attributes:
-        name (str): ハンドラーの表示名（ログ出力に使用）
+        name (str): ハンドラーの表示名（サブクラスで実装必須）
         logger: ロガーインスタンス
     """
 
-    # クラス属性（サブクラスでオーバーライド）
-    name: str = "BaseHandler"
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        """ハンドラーの表示名（サブクラスで実装必須）"""
+        pass
 
     def __init__(self):
         """コンストラクタ"""
