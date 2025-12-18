@@ -35,10 +35,15 @@ class BaseHandler(ABC):
 
     Attributes:
         name (str): ハンドラーの表示名（ログ出力に使用）
+        logger: ロガーインスタンス
     """
 
     # クラス属性（サブクラスでオーバーライド）
     name: str = "BaseHandler"
+
+    def __init__(self):
+        """コンストラクタ"""
+        self.logger = logger
 
     def __call__(self, event: dict, context: Any) -> dict:
         """
@@ -95,7 +100,7 @@ class BaseHandler(ABC):
 
         finally:
             # コンテキストをクリア
-            logger.clear_context()
+            self.logger.clear_context()
 
     @abstractmethod
     def handle(self, event: dict, context: Any) -> dict:
@@ -166,14 +171,14 @@ class BaseHandler(ABC):
         if company_code:
             try:
                 schema = get_schema_for_company(company_code)
-                logger.set_context(company_code=company_code, schema=schema)
+                self.logger.set_context(company_code=company_code, schema=schema)
             except ValueError:
                 # 不明な会社コードでもcompany_codeだけは設定
-                logger.set_context(company_code=company_code)
+                self.logger.set_context(company_code=company_code)
 
     def _log_start(self, handler_name: str, module_name: str) -> None:
         """開始ログを出力"""
-        logger.info(
+        self.logger.info(
             f"{handler_name} - Start",
             extra={"handler": handler_name, "module": module_name},
         )
@@ -181,7 +186,7 @@ class BaseHandler(ABC):
     def _log_success(self, start_time: float, handler_name: str, module_name: str) -> None:
         """成功時の終了ログを出力"""
         elapsed_ms = (time.time() - start_time) * 1000
-        logger.info(
+        self.logger.info(
             f"{handler_name} - Completed",
             extra={
                 "handler": handler_name,
@@ -196,7 +201,7 @@ class BaseHandler(ABC):
     ) -> dict:
         """AppErrorの処理"""
         elapsed_ms = (time.time() - start_time) * 1000
-        logger.warning(
+        self.logger.warning(
             f"{handler_name} - AppError",
             extra={
                 "handler": handler_name,
@@ -215,7 +220,7 @@ class BaseHandler(ABC):
     ) -> dict:
         """予期しないエラーの処理"""
         elapsed_ms = (time.time() - start_time) * 1000
-        logger.exception(
+        self.logger.exception(
             f"{handler_name} - UnexpectedError",
             extra={
                 "handler": handler_name,
