@@ -53,6 +53,47 @@
         "autoDocstring.docstringFormat": "google",
         "autoDocstring.includeName": true,
         "autoDocstring.generateDocstringOnEnter": false
+      },
+      "launch": {
+        "version": "0.2.0",
+        "configurations": [
+          {
+            "name": "SAM: Debug Lambda",
+            "type": "aws-sam",
+            "request": "direct-invoke",
+            "invokeTarget": {
+              "target": "template",
+              "templatePath": "${workspaceFolder}/template.yaml",
+              "logicalId": "ListTodosFunction"
+            },
+            "lambda": {
+              "payload": {
+                "path": "${workspaceFolder}/events/list_todos.json"
+              },
+              "environmentVariables": {}
+            },
+            "sam": {
+              "dockerNetwork": "lambda-local"
+            }
+          },
+          {
+            "name": "Python: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+          },
+          {
+            "name": "Python: pytest",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": ["tests/", "-v"],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+          }
+        ]
       }
     }
   }
