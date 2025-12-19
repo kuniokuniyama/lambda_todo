@@ -116,7 +116,7 @@ def handle_app_error(error: AppError, ctx: ExceptionContext) -> dict:
         extra={
             "batch_id": ctx.batch_id,
             "batch_name": ctx.batch_name,
-            "module": ctx.module_name,
+            "module_name": ctx.module_name,
             "elapsed_ms": ctx.elapsed_ms,
             "error_code": error.error_code,
             "error_message": error.message,
@@ -140,7 +140,7 @@ def handle_unexpected_error(error: Exception, ctx: ExceptionContext) -> dict:
         extra={
             "batch_id": ctx.batch_id,
             "batch_name": ctx.batch_name,
-            "module": ctx.module_name,
+            "module_name": ctx.module_name,
             "elapsed_ms": ctx.elapsed_ms,
             "error_type": type(error).__name__,
             "error_message": str(error),

@@ -249,7 +249,7 @@ class BaseHandler(ABC):
             extra={
                 "batch_id": batch_id,
                 "batch_name": batch_name,
-                "module": module_name,
+                "module_name": module_name,
             },
         )
 
@@ -261,7 +261,7 @@ class BaseHandler(ABC):
             extra={
                 "batch_id": batch_id,
                 "batch_name": batch_name,
-                "module": module_name,
+                "module_name": module_name,
                 "elapsed_ms": round(elapsed_ms, 2),
                 "success": True,
             },
