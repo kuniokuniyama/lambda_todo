@@ -16,16 +16,10 @@ Usage:
 
 import time
 from dataclasses import dataclass
-from typing import Callable, Protocol, Type
+from typing import Callable, Type
 
 from shared.exceptions import AppError
-
-
-class LoggerProtocol(Protocol):
-    """Logger インターフェース"""
-
-    def warning(self, message: str, extra: dict = None) -> None: ...
-    def exception(self, message: str, extra: dict = None) -> None: ...
+from shared.log_utils import ContextualLogger
 
 
 @dataclass
@@ -35,7 +29,7 @@ class ExceptionContext:
     start_time: float
     handler_name: str
     module_name: str
-    logger: LoggerProtocol
+    logger: ContextualLogger
 
     @property
     def elapsed_ms(self) -> float:

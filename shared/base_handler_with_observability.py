@@ -37,7 +37,7 @@ from aws_lambda_powertools.metrics import MetricUnit
 from shared.company_schema import get_schema_for_company
 from shared.exception_handler import ExceptionContext, global_exception_handler
 from shared.exceptions import AppError
-from shared.logger import logger, metrics, tracer
+from shared.log_utils import logger, metrics, tracer
 
 
 class BaseHandlerWithObservability(ABC):

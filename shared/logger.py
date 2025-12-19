@@ -2,6 +2,11 @@
 
 Logger, Tracer, Metrics を統合して提供。
 
+Note:
+    ContextualLogger の実装は shared/log_utils.py に移動しました。
+    このファイルは後方互換性のために再エクスポートを提供します。
+    新規実装では BaseHandler パターンを推奨します。
+
 Usage:
     from shared.logger import logger, tracer, metrics
 
@@ -21,99 +26,22 @@ import functools
 import time
 from typing import Any, Callable, Optional
 
-from aws_lambda_powertools import Logger, Metrics, Tracer
+# log_utils から再エクスポート（後方互換性）
+from shared.log_utils import ContextualLogger, logger, metrics, tracer
 
 from shared.exceptions import AppError
 
-# ベースロガー
-_base_logger = Logger(service="todo-api")
-
-
-class AppLogger:
-    """
-    アプリケーション用カスタムロガー
-
-    機能:
-    - 会社コード・スキーマなどのコンテキスト管理
-    - 処理開始/終了の自動ログ出力
-    - 処理時間の自動計測
-    - エラー時のコンテキスト自動付与
-    """
-
-    def __init__(self):
-        self._logger = _base_logger
-        self._context: dict[str, Any] = {}
-
-    def set_context(
-        self, company_code: Optional[str] = None, schema: Optional[str] = None, **kwargs
-    ) -> None:
-        """
-        ログコンテキストを設定する
-
-        Args:
-            company_code: 会社コード
-            schema: スキーマ名
-            **kwargs: その他のコンテキスト情報
-        """
-        if company_code:
-            self._context["company_code"] = company_code
-        if schema:
-            self._context["schema"] = schema
-        self._context.update(kwargs)
-
-        # Powertoolsのロガーにも追加
-        self._logger.append_keys(**self._context)
-
-    def clear_context(self) -> None:
-        """コンテキストをクリアする"""
-        keys_to_remove = list(self._context.keys())
-        self._context = {}
-        if keys_to_remove:
-            self._logger.remove_keys(keys_to_remove)
-
-    def _merge_extra(self, extra: Optional[dict] = None) -> dict:
-        """コンテキストとextraをマージする"""
-        merged = {**self._context}
-        if extra:
-            merged.update(extra)
-        return merged
-
-    def info(self, message: str, extra: Optional[dict] = None) -> None:
-        """INFOレベルのログを出力"""
-        self._logger.info(message, extra=self._merge_extra(extra))
-
-    def warning(self, message: str, extra: Optional[dict] = None) -> None:
-        """WARNINGレベルのログを出力"""
-        self._logger.warning(message, extra=self._merge_extra(extra))
-
-    def error(self, message: str, extra: Optional[dict] = None) -> None:
-        """ERRORレベルのログを出力"""
-        self._logger.error(message, extra=self._merge_extra(extra))
-
-    def exception(self, message: str, extra: Optional[dict] = None) -> None:
-        """例外情報付きでERRORログを出力"""
-        self._logger.exception(message, extra=self._merge_extra(extra))
-
-    def debug(self, message: str, extra: Optional[dict] = None) -> None:
-        """DEBUGレベルのログを出力"""
-        self._logger.debug(message, extra=self._merge_extra(extra))
-
-
-# シングルトンインスタンス
-logger = AppLogger()
-
-# Tracer インスタンス（X-Ray トレーシング用）
-# 環境変数 POWERTOOLS_SERVICE_NAME でサービス名を設定
-tracer = Tracer()
-
-# Metrics インスタンス（CloudWatch メトリクス用）
-# 環境変数 POWERTOOLS_METRICS_NAMESPACE で名前空間を設定
-metrics = Metrics()
+# 後方互換性のためのエイリアス
+AppLogger = ContextualLogger
 
 
 def handler_wrapper(name: Optional[str] = None, log_event: bool = False) -> Callable:
     """
     Lambda関数用統合デコレータ
+
+    Note:
+        このデコレータは後方互換性のために残しています。
+        新規実装では BaseHandler パターンを推奨します。
 
     機能:
     - 処理開始/終了の自動ログ出力

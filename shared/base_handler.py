@@ -28,7 +28,7 @@ from typing import Any
 
 from shared.company_schema import get_schema_for_company
 from shared.exception_handler import ExceptionContext, global_exception_handler
-from shared.logger import logger
+from shared.log_utils import logger
 
 
 class BaseHandler(ABC):
