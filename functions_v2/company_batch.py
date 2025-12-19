@@ -3,10 +3,20 @@
 Pydantic入力モデルの使用例を含むサンプル
 """
 
+from pydantic import Field
+
 from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 from shared.company_schema import get_schema_for_company
 from shared.db_connection import get_cursor, transaction
-from shared.input_models import CompanyBatchInput
+
+
+class CompanyBatchInput(BaseInput):
+    """会社別バッチ処理のリクエストパラメータ"""
+
+    company_code: str = Field(..., description="会社コード（必須）")
+    process_type: str = Field(..., description="処理タイプ（必須）")
+    target_date: str | None = Field(default=None, description="対象日付（オプション）")
 
 
 class CompanyBatchHandler(BaseHandler):

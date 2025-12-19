@@ -1,8 +1,16 @@
 """バッチ処理 Lambda（クラスベース版）"""
 
+from pydantic import Field
+
 from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 from shared.db_connection import get_cursor, transaction
-from shared.input_models import BatchProcessInput
+
+
+class BatchProcessInput(BaseInput):
+    """バッチ処理のリクエストパラメータ"""
+
+    action: str = Field(..., description="実行するアクション（必須）")
 
 
 class BatchProcessHandler(BaseHandler):

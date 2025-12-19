@@ -1,9 +1,19 @@
 """Todo新規作成 Lambda（クラスベース版）"""
 
+from pydantic import Field
+
 from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 from shared.db_connection import transaction
-from shared.input_models import CreateTodoInput
 from shared.sql_loader import execute_sql_file
+
+
+class CreateTodoInput(BaseInput):
+    """Todo新規作成のリクエストパラメータ"""
+
+    title: str = Field(..., description="Todoのタイトル（必須）")
+    description: str = Field(default="", description="Todoの説明")
+    completed: str = Field(default="false", description="完了フラグ（文字列）")
 
 
 class CreateTodoHandler(BaseHandler):

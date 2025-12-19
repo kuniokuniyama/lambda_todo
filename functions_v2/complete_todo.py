@@ -1,10 +1,18 @@
 """Todo完了処理 Lambda（クラスベース版）"""
 
+from pydantic import Field
+
 from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 from shared.db_connection import transaction
 from shared.exceptions import NotFoundError
-from shared.input_models import CompleteTodoInput
 from shared.sql_loader import execute_sql_file
+
+
+class CompleteTodoInput(BaseInput):
+    """Todo完了のリクエストパラメータ"""
+
+    id: str = Field(..., description="TodoのID（必須）")
 
 
 class CompleteTodoHandler(BaseHandler):
