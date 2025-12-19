@@ -35,6 +35,7 @@ from typing import Any
 from aws_lambda_powertools.metrics import MetricUnit
 
 from shared.company_schema import get_schema_for_company
+from shared.exception_handler import ExceptionContext, global_exception_handler
 from shared.exceptions import AppError
 from shared.logger import logger, metrics, tracer
 
@@ -57,10 +58,11 @@ class BaseHandlerWithObservability(ABC):
         pass
 
     def __init__(self):
-        """コンストラクタ"""
+        """コンストラクタ（依存性の注入）"""
         self.logger = logger
         self.tracer = tracer
         self.metrics = metrics
+        self.exception_handler = global_exception_handler
 
     def __call__(self, event: dict, context: Any) -> dict:
         """
@@ -114,19 +116,23 @@ class BaseHandlerWithObservability(ABC):
             self._record_success_metrics(start_time, handler_name)
 
             # 終了ログ
-            self._log_success(start_time, handler_name, module_name)
+            self._log_end(start_time, handler_name, module_name)
 
             return result
 
-        except AppError as e:
-            # アプリケーションエラー（想定内エラー）
-            self._record_error_metrics(start_time, handler_name, "AppError")
-            return self._handle_app_error(e, start_time, handler_name, module_name)
-
         except Exception as e:
-            # 予期しないエラー
-            self._record_error_metrics(start_time, handler_name, "UnexpectedError")
-            return self._handle_unexpected_error(e, start_time, handler_name, module_name)
+            # エラーメトリクスを記録
+            error_type = "AppError" if isinstance(e, AppError) else "UnexpectedError"
+            self._record_error_metrics(start_time, handler_name, error_type)
+
+            # 全ての例外を ExceptionHandler に委譲
+            ctx = ExceptionContext(
+                start_time=start_time,
+                handler_name=handler_name,
+                module_name=module_name,
+                logger=self.logger,
+            )
+            return self.exception_handler.handle(e, ctx)
 
         finally:
             # メトリクスをCloudWatchに送信
@@ -278,7 +284,7 @@ class BaseHandlerWithObservability(ABC):
             extra={"handler": handler_name, "handler_module": module_name},
         )
 
-    def _log_success(self, start_time: float, handler_name: str, module_name: str) -> None:
+    def _log_end(self, start_time: float, handler_name: str, module_name: str) -> None:
         """成功時の終了ログを出力"""
         elapsed_ms = (time.time() - start_time) * 1000
         self.logger.info(
@@ -308,46 +314,3 @@ class BaseHandlerWithObservability(ABC):
         self.metrics.add_metric(name="ErrorCount", value=1, unit=MetricUnit.Count)
         self.metrics.add_metric(name="Duration", value=elapsed_ms, unit=MetricUnit.Milliseconds)
 
-    def _handle_app_error(
-        self, e: AppError, start_time: float, handler_name: str, module_name: str
-    ) -> dict:
-        """AppErrorの処理"""
-        elapsed_ms = (time.time() - start_time) * 1000
-        self.logger.warning(
-            f"{handler_name} - AppError",
-            extra={
-                "handler": handler_name,
-                "handler_module": module_name,
-                "elapsed_ms": round(elapsed_ms, 2),
-                "error_code": e.error_code,
-                "error_message": e.message,
-                "error_details": e.details,
-                "success": False,
-            },
-        )
-        return {"success": False, "error": e.to_dict()}
-
-    def _handle_unexpected_error(
-        self, e: Exception, start_time: float, handler_name: str, module_name: str
-    ) -> dict:
-        """予期しないエラーの処理"""
-        elapsed_ms = (time.time() - start_time) * 1000
-        self.logger.exception(
-            f"{handler_name} - UnexpectedError",
-            extra={
-                "handler": handler_name,
-                "handler_module": module_name,
-                "elapsed_ms": round(elapsed_ms, 2),
-                "error_type": type(e).__name__,
-                "error_message": str(e),
-                "success": False,
-            },
-        )
-        return {
-            "success": False,
-            "error": {
-                "error_code": "INTERNAL_ERROR",
-                "message": "予期しないエラーが発生しました",
-                "details": {"error_type": type(e).__name__, "error_message": str(e)},
-            },
-        }
