@@ -40,7 +40,7 @@ class CreateTodoHandlerWithObservability(BaseHandlerWithObservability):
         params = {
             "title": input_data.title,
             "description": input_data.description,
-            "completed": input_data.completed,
+            "completed": input_data.completed.lower() == "true",
         }
 
         # DB保存（自動追跡）

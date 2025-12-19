@@ -25,7 +25,7 @@ class CreateTodoHandler(BaseHandler):
         params = {
             "title": input_data.title,
             "description": input_data.description,
-            "completed": input_data.completed,
+            "completed": input_data.completed.lower() == "true",
         }
 
         with transaction() as (conn, cur):
