@@ -1,4 +1,4 @@
-.PHONY: help setup install check-env lint format test clean docker-up docker-down sam-local sam-invoke sam-build
+.PHONY: help setup install export check-env lint format test clean docker-up docker-down sam-local sam-invoke sam-build sam-build-v2 sam-invoke-v2
 
 # デフォルトターゲット
 help:
@@ -25,9 +25,11 @@ help:
 	@echo "    make docker-logs   - ログ表示"
 	@echo ""
 	@echo "  SAM"
-	@echo "    make sam-build     - SAM ビルド"
+	@echo "    make sam-build     - SAM ビルド (template.yaml)"
 	@echo "    make sam-local     - SAM ローカル API 起動"
 	@echo "    make sam-invoke    - Lambda 単体実行 (FUNC=関数名 EVENT=イベントファイル)"
+	@echo "    make sam-build-v2  - SAM ビルド (template_v2.yaml, Docker内)"
+	@echo "    make sam-invoke-v2 - Lambda v2 単体実行 (FUNC=関数名 EVENT=イベントファイル)"
 	@echo ""
 	@echo "  クリーンアップ"
 	@echo "    make clean         - キャッシュ/ビルド成果物削除"
@@ -133,6 +135,24 @@ sam-invoke:
 		exit 1; \
 	fi
 	sam local invoke $(FUNC) -e $(EVENT) --docker-network lambda-local
+
+# SAM v2 (template_v2.yaml)
+sam-build-v2:
+	sam build -t template_v2.yaml --use-container
+
+sam-invoke-v2:
+	@if [ -z "$(FUNC)" ]; then \
+		echo "使用方法: make sam-invoke-v2 FUNC=関数名 EVENT=events/xxx.json"; \
+		echo ""; \
+		echo "利用可能な関数 (Observability版):"; \
+		echo "  ListTodosWithObservabilityFunction, CreateTodoWithObservabilityFunction"; \
+		echo ""; \
+		echo "利用可能な関数 (基本版):"; \
+		echo "  ListTodosFunctionV2, CreateTodoFunctionV2, GetTodoFunctionV2,"; \
+		echo "  DeleteTodoFunctionV2, CompleteTodoFunctionV2, BatchProcessFunctionV2"; \
+		exit 1; \
+	fi
+	sam local invoke $(FUNC) -t .aws-sam/build/template.yaml -e $(EVENT) --docker-network lambda-local
 
 # =============================================================================
 # クリーンアップ
