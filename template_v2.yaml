@@ -83,3 +83,18 @@ Resources:
       Handler: functions_v2.batch_process.lambda_handler
       Description: バッチ処理（クラスベース版）
       Timeout: 300
+
+  # Observability サンプル（Tracer/Metrics統合版）
+  ListTodosWithObservabilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.list_todos_with_observability.lambda_handler
+      Description: Todo一覧取得（Observability統合版）
+
+  CreateTodoWithObservabilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: functions_v2.create_todo_with_observability.lambda_handler
+      Description: Todo新規作成（Observability統合版）

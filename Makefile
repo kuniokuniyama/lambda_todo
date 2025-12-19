@@ -7,6 +7,7 @@ help:
 	@echo "  セットアップ"
 	@echo "    make setup         - 開発環境の初期セットアップ (DevContainer用)"
 	@echo "    make install       - 依存関係をインストール (lock更新 + install)"
+	@echo "    make export        - requirements.txt を生成 (SAMビルド用)"
 	@echo "    make check-env     - 環境構築の確認"
 	@echo ""
 	@echo "  コード品質"
@@ -39,6 +40,7 @@ setup:
 	python -m pip install pipx
 	pipx ensurepath
 	pipx install poetry
+	pipx inject poetry poetry-plugin-export
 	pipx install aws-sam-cli
 	poetry config virtualenvs.in-project true
 	poetry install --extras dev --no-interaction
@@ -46,6 +48,9 @@ setup:
 install:
 	poetry lock
 	poetry install --extras dev
+
+export:
+	poetry export -f requirements.txt --without-hashes --only main -o requirements.txt
 
 check-env:
 	@echo "=== 環境構築の確認 ==="
