@@ -2,7 +2,7 @@
 
 from shared.base_handler import BaseHandler
 from shared.db_connection import get_cursor, transaction
-from shared.exceptions import ValidationError
+from shared.input_models import BatchProcessInput
 
 
 class BatchProcessHandler(BaseHandler):
@@ -16,41 +16,22 @@ class BatchProcessHandler(BaseHandler):
     def batch_name(self) -> str:
         return "バッチ処理"
 
-    VALID_ACTIONS = [
-        "delete_completed",
-        "reset_all",
-        "get_count",
-        "get_completion_rate",
-        "get_stats",
-    ]
-
     def handle(self, event: dict, context) -> dict:
         """バッチ処理を実行する"""
-        detail = self.get_detail(event)
-        action = detail.get("action")
+        # 入力パラメータをパース＆バリデーション
+        input_data = self.parse_input(event, BatchProcessInput)
 
-        # バリデーション
-        if not action:
-            raise ValidationError("actionは必須です", field="action")
+        result = {"action": input_data.action}
 
-        if action not in self.VALID_ACTIONS:
-            raise ValidationError(
-                f"無効なactionです: {action}",
-                field="action",
-                details={"valid_actions": self.VALID_ACTIONS},
-            )
-
-        result = {"action": action}
-
-        if action == "delete_completed":
+        if input_data.action == "delete_completed":
             result.update(self._delete_completed())
-        elif action == "reset_all":
+        elif input_data.action == "reset_all":
             result.update(self._reset_all())
-        elif action == "get_count":
+        elif input_data.action == "get_count":
             result.update(self._get_count())
-        elif action == "get_completion_rate":
+        elif input_data.action == "get_completion_rate":
             result.update(self._get_completion_rate())
-        elif action == "get_stats":
+        elif input_data.action == "get_stats":
             result.update(self._get_stats())
 
         result["success"] = True

@@ -2,7 +2,7 @@
 
 from shared.base_handler import BaseHandler
 from shared.db_connection import transaction
-from shared.exceptions import ValidationError
+from shared.input_models import CreateTodoInput
 from shared.sql_loader import execute_sql_file
 
 
@@ -19,19 +19,13 @@ class CreateTodoHandler(BaseHandler):
 
     def handle(self, event: dict, context) -> dict:
         """新規Todoを作成する"""
-        detail = self.get_detail(event)
-        title = detail.get("title")
-        description = detail.get("description", "")
-        completed = detail.get("completed", False)
-
-        # バリデーション
-        if not title:
-            raise ValidationError("titleは必須です", field="title")
+        # 入力パラメータをパース＆バリデーション
+        input_data = self.parse_input(event, CreateTodoInput)
 
         params = {
-            "title": title,
-            "description": description,
-            "completed": completed,
+            "title": input_data.title,
+            "description": input_data.description,
+            "completed": input_data.completed,
         }
 
         with transaction() as (conn, cur):

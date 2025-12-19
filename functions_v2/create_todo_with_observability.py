@@ -8,8 +8,8 @@ from aws_lambda_powertools.metrics import MetricUnit
 
 from shared.base_handler_with_observability import BaseHandlerWithObservability
 from shared.db_connection import transaction
-from shared.exceptions import ValidationError
-from shared.logger import tracer
+from shared.input_models import CreateTodoInput
+from shared.log_utils import tracer
 from shared.sql_loader import execute_sql_file
 
 
@@ -17,7 +17,6 @@ class CreateTodoHandlerWithObservability(BaseHandlerWithObservability):
     """新規Todoを作成するハンドラー（Observability統合版）
 
     @tracer.capture_method の使用例:
-    - validate_input: バリデーション処理を追跡
     - save_todo: DB保存処理を追跡
     - format_response: レスポンス整形を追跡
     """
@@ -32,10 +31,17 @@ class CreateTodoHandlerWithObservability(BaseHandlerWithObservability):
 
     def handle(self, event: dict, context) -> dict:
         """新規Todoを作成する"""
-        detail = self.get_detail(event)
+        # 入力パラメータをパース＆バリデーション（Pydanticモデル使用）
+        input_data = self.parse_input(event, CreateTodoInput)
 
-        # バリデーション（自動追跡）
-        params = self._validate_input(detail)
+        # アノテーション追加（フィルタリング用）
+        self.add_trace_annotation("title_length", len(input_data.title))
+
+        params = {
+            "title": input_data.title,
+            "description": input_data.description,
+            "completed": input_data.completed,
+        }
 
         # DB保存（自動追跡）
         todo = self._save_todo(params)
@@ -49,32 +55,6 @@ class CreateTodoHandlerWithObservability(BaseHandlerWithObservability):
         return {
             "success": True,
             "todo": formatted_todo,
-        }
-
-    @tracer.capture_method
-    def _validate_input(self, detail: dict) -> dict:
-        """
-        入力バリデーション
-
-        X-Ray で "CreateTodoHandlerWithObservability._validate_input" として表示される
-        """
-        title = detail.get("title")
-        description = detail.get("description", "")
-        completed = detail.get("completed", False)
-
-        if not title:
-            raise ValidationError("titleは必須です", field="title")
-
-        if len(title) > 100:
-            raise ValidationError("titleは100文字以内です", field="title")
-
-        # アノテーション追加（フィルタリング用）
-        tracer.put_annotation("title_length", len(title))
-
-        return {
-            "title": title,
-            "description": description,
-            "completed": completed,
         }
 
     @tracer.capture_method
