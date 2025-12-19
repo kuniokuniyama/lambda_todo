@@ -9,7 +9,11 @@ class BatchProcessHandler(BaseHandler):
     """バッチ処理を実行するハンドラー"""
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-SYS-001"
+
+    @property
+    def batch_name(self) -> str:
         return "バッチ処理"
 
     VALID_ACTIONS = [

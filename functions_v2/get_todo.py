@@ -11,7 +11,11 @@ class GetTodoHandler(BaseHandler):
     """指定IDのTodoを取得するハンドラー"""
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-TODO-003"
+
+    @property
+    def batch_name(self) -> str:
         return "Todo取得"
 
     def handle(self, event: dict, context) -> dict:

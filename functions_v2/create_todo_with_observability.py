@@ -23,7 +23,11 @@ class CreateTodoHandlerWithObservability(BaseHandlerWithObservability):
     """
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-TODO-002"
+
+    @property
+    def batch_name(self) -> str:
         return "Todo新規作成"
 
     def handle(self, event: dict, context) -> dict:

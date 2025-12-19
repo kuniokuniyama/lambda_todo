@@ -13,7 +13,11 @@ Javaライクな継承パターンを好むチーム向け。
 Usage:
     class ListTodosHandler(BaseHandler):
         @property
-        def name(self) -> str:
+        def batch_id(self) -> str:
+            return "BATCH-TODO-001"
+
+        @property
+        def batch_name(self) -> str:
             return "Todo一覧取得"
 
         def handle(self, event: dict, context) -> dict:
@@ -36,14 +40,21 @@ class BaseHandler(ABC):
     Lambda関数のベースハンドラー（Template Methodパターン）
 
     Attributes:
-        name (str): ハンドラーの表示名（サブクラスで実装必須）
+        batch_id (str): バッチID（一意識別子、サブクラスで実装必須）
+        batch_name (str): バッチ処理名（ログ表示用、サブクラスで実装必須）
         logger: ロガーインスタンス
     """
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        """ハンドラーの表示名（サブクラスで実装必須）"""
+    def batch_id(self) -> str:
+        """バッチID（一意識別子、サブクラスで実装必須）"""
+        pass
+
+    @property
+    @abstractmethod
+    def batch_name(self) -> str:
+        """バッチ処理名（ログ表示用、サブクラスで実装必須）"""
         pass
 
     def __init__(self):
@@ -72,7 +83,8 @@ class BaseHandler(ABC):
             ハンドラーの結果またはエラーレスポンス
         """
         start_time = time.time()
-        handler_name = self.name
+        batch_id = self.batch_id
+        batch_name = self.batch_name
         module_name = self.__class__.__module__
 
         try:
@@ -80,7 +92,7 @@ class BaseHandler(ABC):
             self._setup_context(event)
 
             # 開始ログ
-            self._log_start(handler_name, module_name)
+            self._log_start(batch_id, batch_name, module_name)
 
             # ライフサイクルフック: 前処理
             self.before_handle(event, context)
@@ -92,7 +104,7 @@ class BaseHandler(ABC):
             result = self.after_handle(event, context, result)
 
             # 終了ログ
-            self._log_end(start_time, handler_name, module_name)
+            self._log_end(start_time, batch_id, batch_name, module_name)
 
             return result
 
@@ -100,7 +112,8 @@ class BaseHandler(ABC):
             # 全ての例外を ExceptionHandler に委譲
             ctx = ExceptionContext(
                 start_time=start_time,
-                handler_name=handler_name,
+                batch_id=batch_id,
+                batch_name=batch_name,
                 module_name=module_name,
                 logger=self.logger,
             )
@@ -184,20 +197,25 @@ class BaseHandler(ABC):
                 # 不明な会社コードでもcompany_codeだけは設定
                 self.logger.set_context(company_code=company_code)
 
-    def _log_start(self, handler_name: str, module_name: str) -> None:
+    def _log_start(self, batch_id: str, batch_name: str, module_name: str) -> None:
         """開始ログを出力"""
         self.logger.info(
-            f"{handler_name} - Start",
-            extra={"handler": handler_name, "module": module_name},
+            f"{batch_name} - Start",
+            extra={
+                "batch_id": batch_id,
+                "batch_name": batch_name,
+                "module": module_name,
+            },
         )
 
-    def _log_end(self, start_time: float, handler_name: str, module_name: str) -> None:
+    def _log_end(self, start_time: float, batch_id: str, batch_name: str, module_name: str) -> None:
         """成功時の終了ログを出力"""
         elapsed_ms = (time.time() - start_time) * 1000
         self.logger.info(
-            f"{handler_name} - Completed",
+            f"{batch_name} - Completed",
             extra={
-                "handler": handler_name,
+                "batch_id": batch_id,
+                "batch_name": batch_name,
                 "module": module_name,
                 "elapsed_ms": round(elapsed_ms, 2),
                 "success": True,

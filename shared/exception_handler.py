@@ -27,7 +27,8 @@ class ExceptionContext:
     """例外処理に必要なコンテキスト情報"""
 
     start_time: float
-    handler_name: str
+    batch_id: str
+    batch_name: str
     module_name: str
     logger: ContextualLogger
 
@@ -111,10 +112,11 @@ def handle_app_error(error: AppError, ctx: ExceptionContext) -> dict:
     アプリケーションで想定されるエラーを処理します。
     """
     ctx.logger.warning(
-        f"{ctx.handler_name} - AppError",
+        f"{ctx.batch_name} - AppError",
         extra={
-            "handler": ctx.handler_name,
-            "handler_module": ctx.module_name,
+            "batch_id": ctx.batch_id,
+            "batch_name": ctx.batch_name,
+            "module": ctx.module_name,
             "elapsed_ms": ctx.elapsed_ms,
             "error_code": error.error_code,
             "error_message": error.message,
@@ -134,10 +136,11 @@ def handle_unexpected_error(error: Exception, ctx: ExceptionContext) -> dict:
     スタックトレースをログに出力します。
     """
     ctx.logger.exception(
-        f"{ctx.handler_name} - UnexpectedError",
+        f"{ctx.batch_name} - UnexpectedError",
         extra={
-            "handler": ctx.handler_name,
-            "handler_module": ctx.module_name,
+            "batch_id": ctx.batch_id,
+            "batch_name": ctx.batch_name,
+            "module": ctx.module_name,
             "elapsed_ms": ctx.elapsed_ms,
             "error_type": type(error).__name__,
             "error_message": str(error),

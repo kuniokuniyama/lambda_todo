@@ -17,7 +17,11 @@ class CompanyBatchHandler(BaseHandler):
     """
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-COMPANY-001"
+
+    @property
+    def batch_name(self) -> str:
         return "会社別バッチ処理"
 
     VALID_PROCESS_TYPES = ["daily_summary", "monthly_close", "data_sync"]

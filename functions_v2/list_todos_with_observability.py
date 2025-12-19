@@ -15,7 +15,11 @@ class ListTodosHandlerWithObservability(BaseHandlerWithObservability):
     """Todo一覧を取得するハンドラー（Observability統合版）"""
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-TODO-001"
+
+    @property
+    def batch_name(self) -> str:
         return "Todo一覧取得"
 
     def handle(self, event: dict, context) -> dict:

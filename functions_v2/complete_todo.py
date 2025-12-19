@@ -10,7 +10,11 @@ class CompleteTodoHandler(BaseHandler):
     """Todoを完了状態に更新するハンドラー"""
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-TODO-004"
+
+    @property
+    def batch_name(self) -> str:
         return "Todo完了"
 
     def handle(self, event: dict, context) -> dict:

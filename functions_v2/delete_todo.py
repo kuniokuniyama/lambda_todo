@@ -10,7 +10,11 @@ class DeleteTodoHandler(BaseHandler):
     """指定IDのTodoを削除するハンドラー"""
 
     @property
-    def name(self) -> str:
+    def batch_id(self) -> str:
+        return "BATCH-TODO-005"
+
+    @property
+    def batch_name(self) -> str:
         return "Todo削除"
 
     def handle(self, event: dict, context) -> dict:
