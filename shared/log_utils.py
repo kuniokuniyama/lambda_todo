@@ -3,10 +3,6 @@
 Logger, Tracer, Metrics を統合して提供。
 BaseHandler および exception_handler で使用する純粋なロギングユーティリティ。
 
-Note:
-    handler_wrapper（デコレータ版）は shared/logger.py に残しています。
-    新規実装では BaseHandler パターンを推奨します。
-
 Usage:
     from shared.log_utils import logger, tracer, metrics
 
@@ -45,21 +41,16 @@ class ContextualLogger:
         self._logger = _base_logger
         self._context: dict[str, Any] = {}
 
-    def set_context(
-        self, company_code: Optional[str] = None, schema: Optional[str] = None, **kwargs
-    ) -> None:
+    def set_context(self, company_code: Optional[str] = None, **kwargs) -> None:
         """
         ログコンテキストを設定する
 
         Args:
             company_code: 会社コード
-            schema: スキーマ名
             **kwargs: その他のコンテキスト情報
         """
         if company_code:
             self._context["company_code"] = company_code
-        if schema:
-            self._context["schema"] = schema
         self._context.update(kwargs)
 
         # Powertoolsのロガーにも追加
