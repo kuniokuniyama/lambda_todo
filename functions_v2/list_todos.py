@@ -18,7 +18,7 @@ class ListTodosHandler(BaseHandler):
 
     def handle(self, event: dict, context) -> dict:
         """Todo一覧を取得する"""
-        with get_cursor() as (conn, cur):
+        with get_cursor() as cur:
             rows = execute_sql_file(cur, "select_todos.sql")
 
             todos = []

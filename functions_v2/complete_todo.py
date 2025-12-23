@@ -31,7 +31,7 @@ class CompleteTodoHandler(BaseHandler):
         # 入力パラメータをパース＆バリデーション
         input_data = self.parse_input(event, CompleteTodoInput)
 
-        with transaction() as (conn, cur):
+        with transaction() as cur:
             rows = execute_sql_file(cur, "update_todo_complete.sql", {"id": input_data.id})
 
             # 存在チェック

@@ -31,7 +31,7 @@ class DeleteTodoHandler(BaseHandler):
         # 入力パラメータをパース＆バリデーション
         input_data = self.parse_input(event, DeleteTodoInput)
 
-        with transaction() as (conn, cur):
+        with transaction() as cur:
             rows = execute_sql_file(cur, "delete_todo.sql", {"id": input_data.id})
 
             # 存在チェック

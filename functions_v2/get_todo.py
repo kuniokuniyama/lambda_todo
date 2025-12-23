@@ -34,7 +34,7 @@ class GetTodoHandler(BaseHandler):
         # 途中ログ: パラメータ確認
         self.logger.info("パラメータ取得完了", extra={"todo_id": input_data.id})
 
-        with get_cursor() as (conn, cur):
+        with get_cursor() as cur:
             rows = execute_sql_file(cur, "select_todo_by_id.sql", {"id": input_data.id})
 
             # 存在チェック

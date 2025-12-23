@@ -66,31 +66,31 @@ class BatchProcessHandler(BaseHandler):
 
     def _delete_completed(self) -> dict:
         """完了済みTodoを削除"""
-        with transaction() as (conn, cur):
+        with transaction() as cur:
             self._call_procedure(cur, "delete_completed_todos")
             return {"message": "Completed todos deleted"}
 
     def _reset_all(self) -> dict:
         """全Todoを未完了にリセット"""
-        with transaction() as (conn, cur):
+        with transaction() as cur:
             self._call_procedure(cur, "reset_all_todos")
             return {"message": "All todos reset to incomplete"}
 
     def _get_count(self) -> dict:
         """Todo件数を取得"""
-        with get_cursor() as (conn, cur):
+        with get_cursor() as cur:
             count = self._call_function(cur, "get_todo_count")
             return {"count": count}
 
     def _get_completion_rate(self) -> dict:
         """完了率を取得"""
-        with get_cursor() as (conn, cur):
+        with get_cursor() as cur:
             rate = self._call_function(cur, "get_completion_rate")
             return {"completion_rate": float(rate)}
 
     def _get_stats(self) -> dict:
         """統計情報を取得"""
-        with get_cursor() as (conn, cur):
+        with get_cursor() as cur:
             count = self._call_function(cur, "get_todo_count")
             rate = self._call_function(cur, "get_completion_rate")
             return {

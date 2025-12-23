@@ -47,14 +47,14 @@ def get_connection(schema: str = None):
 @contextmanager
 def get_cursor(schema: str = None, dict_cursor: bool = True):
     """
-    カーソルをコンテキストマネージャーで取得
+    カーソルをコンテキストマネージャーで取得（読み取り用）
 
     Args:
         schema: スキーマ名（省略時はデフォルト）
         dict_cursor: True の場合 dict_row を使用
 
     Usage:
-        with get_cursor("order") as (conn, cur):
+        with get_cursor("order") as cur:
             cur.execute("SELECT * FROM orders")
             rows = cur.fetchall()
     """
@@ -65,7 +65,7 @@ def get_cursor(schema: str = None, dict_cursor: bool = True):
         conn = get_connection(schema_name)
         row_factory = dict_row if dict_cursor else None
         cur = conn.cursor(row_factory=row_factory)
-        yield conn, cur
+        yield cur
     except psycopg.OperationalError as e:
         raise ConnectionError(f"Database operation failed (schema={schema_name}): {e}")
     except pg_errors.UniqueViolation as e:
@@ -86,7 +86,7 @@ def transaction(schema: str = None):
         schema: スキーマ名（省略時はデフォルト）
 
     Usage:
-        with transaction("order") as (conn, cur):
+        with transaction("order") as cur:
             cur.execute("INSERT INTO orders ...")
             cur.execute("UPDATE inventory ...")
             # 正常終了で自動commit、例外発生で自動rollback
@@ -97,7 +97,7 @@ def transaction(schema: str = None):
     try:
         conn = get_connection(schema_name)
         cur = conn.cursor(row_factory=dict_row)
-        yield conn, cur
+        yield cur
         conn.commit()
     except psycopg.OperationalError as e:
         if conn:

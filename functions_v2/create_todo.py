@@ -38,7 +38,7 @@ class CreateTodoHandler(BaseHandler):
             "completed": input_data.completed.lower() == "true",
         }
 
-        with transaction() as (conn, cur):
+        with transaction() as cur:
             rows = execute_sql_file(cur, "insert_todo.sql", params)
             todo = dict(rows[0])
             todo["created_at"] = todo["created_at"].isoformat()

@@ -57,7 +57,7 @@ class CompanyBatchHandler(BaseHandler):
         """日次集計処理"""
         self.logger.info("日次集計処理 開始", extra={"target_date": target_date})
 
-        with get_cursor(schema) as (conn, cur):
+        with get_cursor(schema) as cur:
             cur.execute(
                 """
                 SELECT
@@ -79,7 +79,7 @@ class CompanyBatchHandler(BaseHandler):
         """月次締め処理"""
         self.logger.info("月次締め処理 開始", extra={"target_date": target_date})
 
-        with transaction(schema) as (conn, cur):
+        with transaction(schema) as cur:
             cur.execute(
                 """
                 UPDATE todos
@@ -104,7 +104,7 @@ class CompanyBatchHandler(BaseHandler):
         """データ同期処理"""
         self.logger.info("データ同期処理 開始")
 
-        with get_cursor(schema) as (conn, cur):
+        with get_cursor(schema) as cur:
             cur.execute("SELECT COUNT(*) as count FROM todos")
             row = cur.fetchone()
             total_count = row["count"] if row else 0
