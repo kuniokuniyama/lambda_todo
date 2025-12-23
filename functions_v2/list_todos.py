@@ -1,7 +1,7 @@
 """Todo一覧取得 Lambda（クラスベース版）"""
 
 from shared.db import execute_sql_file, get_cursor
-from shared.handler import BaseHandler
+from shared.base_handler import BaseHandler
 
 
 class ListTodosHandler(BaseHandler):

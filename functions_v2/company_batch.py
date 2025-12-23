@@ -6,7 +6,8 @@ Pydantic入力モデルの使用例を含むサンプル
 from pydantic import Field
 
 from shared.db import get_cursor, get_schema_for_company, transaction
-from shared.handler import BaseHandler, BaseInput
+from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 
 
 class CompanyBatchInput(BaseInput):

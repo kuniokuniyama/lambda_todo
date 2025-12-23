@@ -3,7 +3,8 @@
 from pydantic import Field
 
 from shared.db import get_cursor, transaction
-from shared.handler import BaseHandler, BaseInput
+from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 
 
 class BatchProcessInput(BaseInput):

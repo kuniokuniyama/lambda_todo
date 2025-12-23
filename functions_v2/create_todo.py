@@ -3,7 +3,8 @@
 from pydantic import Field
 
 from shared.db import execute_sql_file, transaction
-from shared.handler import BaseHandler, BaseInput
+from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 
 
 class CreateTodoInput(BaseInput):

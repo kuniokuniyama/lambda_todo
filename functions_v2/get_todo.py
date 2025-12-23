@@ -4,7 +4,8 @@ from pydantic import Field
 
 from shared.db import execute_sql_file, get_cursor
 from shared.exceptions import NotFoundError
-from shared.handler import BaseHandler, BaseInput
+from shared.base_handler import BaseHandler
+from shared.base_input import BaseInput
 
 
 class GetTodoInput(BaseInput):
