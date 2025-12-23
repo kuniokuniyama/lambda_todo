@@ -5,6 +5,8 @@ import os
 from functools import lru_cache
 from typing import Optional
 
+from shared.log_utils import logger
+
 
 def _get_localstack_endpoint() -> Optional[str]:
     """
@@ -28,7 +30,7 @@ def _create_secrets_client():
     endpoint_url = _get_localstack_endpoint()
 
     if endpoint_url:
-        print(f"[secret_manager] Using LocalStack endpoint: {endpoint_url}")
+        logger.debug(f"Using LocalStack endpoint: {endpoint_url}")
         return boto3.client(
             "secretsmanager",
             endpoint_url=endpoint_url,
@@ -37,11 +39,11 @@ def _create_secrets_client():
             aws_secret_access_key="dummy",
         )
 
-    print("[secret_manager] Using AWS Secrets Manager")
+    logger.debug("Using AWS Secrets Manager")
     return boto3.client("secretsmanager")
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=16)
 def _get_secret(secret_name: str) -> dict:
     """
     Secrets Manager からシークレットを取得（キャッシュ付き）
@@ -55,10 +57,10 @@ def _get_secret(secret_name: str) -> dict:
     client = _create_secrets_client()
 
     try:
-        print(f"[secret_manager] Fetching secret: {secret_name}")
+        logger.debug(f"Fetching secret: {secret_name}")
         response = client.get_secret_value(SecretId=secret_name)
         secret_data = json.loads(response["SecretString"])
-        print("[secret_manager] Secret fetched successfully")
+        logger.debug("Secret fetched successfully")
         return secret_data
     except ClientError as e:
         error_code = e.response.get("Error", {}).get("Code", "")
@@ -108,7 +110,7 @@ def get_schema_connection_params(schema: str, secret_name: str = None) -> dict:
         secret_name: Secrets Manager のシークレット名
 
     Returns:
-        psycopg2.connect() に渡せる形式の辞書
+        psycopg.connect() に渡せる形式の辞書
         {
             "host": "...",
             "port": 5432,

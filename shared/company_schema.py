@@ -53,7 +53,7 @@ def get_company_code_for_schema(schema: str) -> Optional[str]:
     return None
 
 
-def list_company_codes() -> list:
+def list_company_codes() -> list[str]:
     """
     利用可能な会社コード一覧を取得する
 
@@ -63,7 +63,7 @@ def list_company_codes() -> list:
     return list(COMPANY_SCHEMA_MAP.keys())
 
 
-def list_schemas() -> list:
+def list_schemas() -> list[str]:
     """
     利用可能なスキーマ一覧を取得する
 

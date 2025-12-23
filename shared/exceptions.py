@@ -1,5 +1,7 @@
 """カスタム例外クラス"""
 
+from typing import Any
+
 
 class AppError(Exception):
     """アプリケーションエラーの基底クラス"""
@@ -32,7 +34,7 @@ class ValidationError(AppError):
 class NotFoundError(AppError):
     """リソース未検出エラー"""
 
-    def __init__(self, message: str, resource: str = None, resource_id: any = None):
+    def __init__(self, message: str, resource: str = None, resource_id: Any = None):
         details = {}
         if resource:
             details["resource"] = resource
@@ -67,7 +69,7 @@ class ConnectionError(DatabaseError):
 class RecordNotFoundError(NotFoundError):
     """レコード未検出エラー"""
 
-    def __init__(self, message: str, resource: str = None, resource_id: any = None):
+    def __init__(self, message: str, resource: str = None, resource_id: Any = None):
         super().__init__(message, resource, resource_id)
         self.error_code = "RECORD_NOT_FOUND"
 
