@@ -33,10 +33,11 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 from pydantic import ValidationError as PydanticValidationError
 
-from shared.company_schema import get_schema_for_company
-from shared.exception_handler import ExceptionContext, global_exception_handler
+from shared.db import get_schema_for_company
 from shared.exceptions import ValidationError
 from shared.log_utils import logger
+
+from .exception_handler import ExceptionContext, global_exception_handler
 
 # 入力モデルの型変数
 T = TypeVar("T", bound=BaseModel)

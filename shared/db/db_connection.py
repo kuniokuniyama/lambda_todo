@@ -7,7 +7,8 @@ import psycopg
 from psycopg import errors as pg_errors
 from psycopg.rows import dict_row
 
-from .exceptions import ConnectionError, DatabaseError, DuplicateRecordError
+from shared.exceptions import ConnectionError, DatabaseError, DuplicateRecordError
+
 from .secret_manager import get_schema_connection_params
 
 # デフォルトスキーマ名

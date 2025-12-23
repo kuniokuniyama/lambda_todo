@@ -2,11 +2,9 @@
 
 from pydantic import Field
 
-from shared.base_handler import BaseHandler
-from shared.base_input import BaseInput
-from shared.db_connection import get_cursor
+from shared.db import execute_sql_file, get_cursor
 from shared.exceptions import NotFoundError
-from shared.sql_loader import execute_sql_file
+from shared.handler import BaseHandler, BaseInput
 
 
 class GetTodoInput(BaseInput):
