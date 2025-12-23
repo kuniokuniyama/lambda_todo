@@ -46,11 +46,11 @@ setup:
 	pipx inject poetry poetry-plugin-export
 	pipx install aws-sam-cli
 	poetry config virtualenvs.in-project true
-	poetry install --extras dev --no-interaction
+	poetry install --no-interaction
 
 install:
 	poetry lock
-	poetry install --extras dev
+	poetry install
 
 export:
 	poetry export -f requirements.txt --without-hashes --only main -o requirements.txt
