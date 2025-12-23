@@ -1,11 +1,12 @@
 """Todo1件取得 Lambda（クラスベース版）"""
 
+from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import Field
 
-from shared.db import execute_sql_file, get_cursor
-from shared.exceptions import NotFoundError
 from shared.base_handler import BaseHandler
 from shared.base_input import BaseInput
+from shared.db import execute_sql_file, get_cursor
+from shared.exceptions import NotFoundError
 
 
 class GetTodoInput(BaseInput):

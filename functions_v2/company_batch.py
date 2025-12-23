@@ -3,6 +3,7 @@
 Pydantic入力モデルの使用例を含むサンプル
 """
 
+from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import Field
 
 from shared.base_handler import BaseHandler
@@ -29,7 +30,7 @@ class CompanyBatchHandler(BaseHandler):
     def batch_name(self) -> str:
         return "会社別バッチ処理"
 
-    def handle(self, event: dict, context) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """会社コードに応じたスキーマでバッチ処理を実行する"""
         # 入力パラメータをパース＆バリデーション
         input_data = CompanyBatchInput.from_event(event)

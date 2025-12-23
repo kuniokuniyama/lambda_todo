@@ -1,7 +1,9 @@
 """Todo一覧取得 Lambda（クラスベース版）"""
 
-from shared.db import execute_sql_file, get_cursor
+from aws_lambda_powertools.utilities.typing import LambdaContext
+
 from shared.base_handler import BaseHandler
+from shared.db import execute_sql_file, get_cursor
 
 
 class ListTodosHandler(BaseHandler):
@@ -15,7 +17,7 @@ class ListTodosHandler(BaseHandler):
     def batch_name(self) -> str:
         return "Todo一覧取得"
 
-    def handle(self, event: dict, context) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """Todo一覧を取得する"""
         with get_cursor() as cur:
             rows = execute_sql_file(cur, "select_todos.sql")

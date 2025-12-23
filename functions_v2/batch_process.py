@@ -1,5 +1,6 @@
 """バッチ処理 Lambda（クラスベース版）"""
 
+from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import Field
 
 from shared.base_handler import BaseHandler
@@ -24,7 +25,7 @@ class BatchProcessHandler(BaseHandler):
     def batch_name(self) -> str:
         return "バッチ処理"
 
-    def handle(self, event: dict, context) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """バッチ処理を実行する"""
         # 入力パラメータをパース＆バリデーション
         input_data = BatchProcessInput.from_event(event)

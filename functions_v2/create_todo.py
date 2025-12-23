@@ -1,10 +1,11 @@
 """Todo新規作成 Lambda（クラスベース版）"""
 
+from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import Field
 
-from shared.db import execute_sql_file, transaction
 from shared.base_handler import BaseHandler
 from shared.base_input import BaseInput
+from shared.db import execute_sql_file, transaction
 
 
 class CreateTodoInput(BaseInput):
@@ -26,7 +27,7 @@ class CreateTodoHandler(BaseHandler):
     def batch_name(self) -> str:
         return "Todo新規作成"
 
-    def handle(self, event: dict, context) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """新規Todoを作成する"""
         # 入力パラメータをパース＆バリデーション
         input_data = CreateTodoInput.from_event(event)

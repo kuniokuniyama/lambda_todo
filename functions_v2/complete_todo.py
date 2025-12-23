@@ -1,11 +1,12 @@
 """Todo完了処理 Lambda（クラスベース版）"""
 
+from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import Field
 
-from shared.db import execute_sql_file, transaction
-from shared.exceptions import NotFoundError
 from shared.base_handler import BaseHandler
 from shared.base_input import BaseInput
+from shared.db import execute_sql_file, transaction
+from shared.exceptions import NotFoundError
 
 
 class CompleteTodoInput(BaseInput):
@@ -25,7 +26,7 @@ class CompleteTodoHandler(BaseHandler):
     def batch_name(self) -> str:
         return "Todo完了"
 
-    def handle(self, event: dict, context) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """Todoを完了にする"""
         # 入力パラメータをパース＆バリデーション
         input_data = CompleteTodoInput.from_event(event)

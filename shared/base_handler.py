@@ -20,7 +20,7 @@ Usage:
         def batch_name(self) -> str:
             return "Todo一覧取得"
 
-        def handle(self, event: dict, context) -> dict:
+        def handle(self, event: dict, context: LambdaContext) -> dict:
             return {"success": True, "todos": [...]}
 
     lambda_handler = ListTodosHandler()
@@ -28,7 +28,8 @@ Usage:
 
 import time
 from abc import ABC, abstractmethod
-from typing import Any
+
+from aws_lambda_powertools.utilities.typing import LambdaContext
 
 from shared.exception_handler import ExceptionContext, global_exception_handler
 from shared.log_utils import logger
@@ -61,7 +62,7 @@ class BaseHandler(ABC):
         self.logger = logger
         self.exception_handler = global_exception_handler
 
-    def __call__(self, event: dict, context: Any) -> dict:
+    def __call__(self, event: dict, context: LambdaContext) -> dict:
         """
         Lambda関数のエントリーポイント（Template Method）
 
@@ -123,7 +124,7 @@ class BaseHandler(ABC):
             self.logger.clear_context()
 
     @abstractmethod
-    def handle(self, event: dict, context: Any) -> dict:
+    def handle(self, event: dict, context: LambdaContext) -> dict:
         """
         メイン処理（サブクラスで実装必須）
 
@@ -139,7 +140,7 @@ class BaseHandler(ABC):
         """
         pass
 
-    def before_handle(self, event: dict, context: Any) -> None:
+    def before_handle(self, event: dict, context: LambdaContext) -> None:
         """
         前処理フック（オプション）
 
@@ -152,7 +153,7 @@ class BaseHandler(ABC):
         """
         pass
 
-    def after_handle(self, event: dict, context: Any, result: dict) -> dict:
+    def after_handle(self, event: dict, context: LambdaContext, result: dict) -> dict:
         """
         後処理フック（オプション）
 
