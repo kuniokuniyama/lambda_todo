@@ -29,7 +29,7 @@ class CreateTodoHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """新規Todoを作成する"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, CreateTodoInput)
+        input_data = CreateTodoInput.from_event(event)
 
         params = {
             "title": input_data.title,

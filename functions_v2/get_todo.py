@@ -28,7 +28,7 @@ class GetTodoHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """指定IDのTodoを取得する"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, GetTodoInput)
+        input_data = GetTodoInput.from_event(event)
 
         # 途中ログ: パラメータ確認
         self.logger.info("パラメータ取得完了", extra={"todo_id": input_data.id})

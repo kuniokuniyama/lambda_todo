@@ -32,7 +32,7 @@ class CompanyBatchHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """会社コードに応じたスキーマでバッチ処理を実行する"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, CompanyBatchInput)
+        input_data = CompanyBatchInput.from_event(event)
         company_code = input_data.company_code
 
         # 処理タイプに応じた処理を実行

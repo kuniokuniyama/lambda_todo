@@ -27,7 +27,7 @@ class BatchProcessHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """バッチ処理を実行する"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, BatchProcessInput)
+        input_data = BatchProcessInput.from_event(event)
 
         result = {"action": input_data.action}
 

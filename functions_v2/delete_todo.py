@@ -28,7 +28,7 @@ class DeleteTodoHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """指定IDのTodoを削除する"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, DeleteTodoInput)
+        input_data = DeleteTodoInput.from_event(event)
 
         with transaction() as cur:
             rows = execute_sql_file(cur, "delete_todo.sql", {"id": input_data.id})

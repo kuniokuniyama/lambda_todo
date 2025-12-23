@@ -28,7 +28,7 @@ class CompleteTodoHandler(BaseHandler):
     def handle(self, event: dict, context) -> dict:
         """Todoを完了にする"""
         # 入力パラメータをパース＆バリデーション
-        input_data = self.parse_input(event, CompleteTodoInput)
+        input_data = CompleteTodoInput.from_event(event)
 
         with transaction() as cur:
             rows = execute_sql_file(cur, "update_todo_complete.sql", {"id": input_data.id})

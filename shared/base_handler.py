@@ -28,17 +28,10 @@ Usage:
 
 import time
 from abc import ABC, abstractmethod
-from typing import Any, TypeVar
-
-from pydantic import BaseModel
-from pydantic import ValidationError as PydanticValidationError
+from typing import Any
 
 from shared.exception_handler import ExceptionContext, global_exception_handler
-from shared.exceptions import ValidationError
 from shared.log_utils import logger
-
-# 入力モデルの型変数
-T = TypeVar("T", bound=BaseModel)
 
 
 class BaseHandler(ABC):
@@ -175,56 +168,6 @@ class BaseHandler(ABC):
             最終的な結果（修正可能）
         """
         return result
-
-    def get_detail(self, event: dict) -> dict:
-        """
-        EventBridgeイベントからdetailを取得するヘルパー
-
-        Args:
-            event: Lambdaイベント
-
-        Returns:
-            event.detail の内容（存在しない場合は空dict）
-        """
-        return event.get("detail", {})
-
-    def parse_input(self, event: dict, model: type[T]) -> T:
-        """
-        EventBridgeイベントからパラメータを取得し、Pydanticモデルでバリデーション
-
-        Args:
-            event: Lambdaイベント
-            model: Pydanticモデルクラス
-
-        Returns:
-            バリデーション済みの入力モデルインスタンス
-
-        Raises:
-            ValidationError: バリデーションエラー時
-
-        Usage:
-            from shared.input_models import CreateTodoInput
-
-            def handle(self, event: dict, context) -> dict:
-                input_data = self.parse_input(event, CreateTodoInput)
-                # input_data.title, input_data.description などで型安全にアクセス
-        """
-        detail = self.get_detail(event)
-        try:
-            return model(**detail)
-        except PydanticValidationError as e:
-            # Pydanticのエラーをアプリのエラーに変換
-            errors = e.errors()
-            if errors:
-                first_error = errors[0]
-                field = ".".join(str(loc) for loc in first_error.get("loc", []))
-                message = first_error.get("msg", "バリデーションエラー")
-                raise ValidationError(
-                    message=f"{field}: {message}" if field else message,
-                    field=field or None,
-                    details={"errors": errors},
-                ) from e
-            raise ValidationError(message="バリデーションエラー") from e
 
     # ========== 内部メソッド ==========
 
