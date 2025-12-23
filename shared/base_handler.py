@@ -33,7 +33,6 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 from pydantic import ValidationError as PydanticValidationError
 
-from shared.db import get_schema_for_company
 from shared.exception_handler import ExceptionContext, global_exception_handler
 from shared.exceptions import ValidationError
 from shared.log_utils import logger
@@ -235,12 +234,7 @@ class BaseHandler(ABC):
         company_code = detail.get("company_code")
 
         if company_code:
-            try:
-                schema = get_schema_for_company(company_code)
-                self.logger.set_context(company_code=company_code, schema=schema)
-            except ValueError:
-                # 不明な会社コードでもcompany_codeだけは設定
-                self.logger.set_context(company_code=company_code)
+            self.logger.set_context(company_code=company_code)
 
     def _log_start(self, batch_id: str, batch_name: str, module_name: str) -> None:
         """開始ログを出力"""

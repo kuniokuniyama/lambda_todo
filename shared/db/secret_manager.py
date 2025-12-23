@@ -85,9 +85,10 @@ def get_db_config(secret_name: str = None) -> dict:
         {
             "host": "...",
             "port": 5432,
-            "schemas": {
-                "schema_name": {
-                    "database": "...",
+            "companies": {
+                "A001": {
+                    "schema": "company_a",
+                    "dbname": "...",
                     "username": "...",
                     "password": "..."
                 },
@@ -101,12 +102,12 @@ def get_db_config(secret_name: str = None) -> dict:
     return _get_secret(secret_name)
 
 
-def get_schema_connection_params(schema: str, secret_name: str = None) -> dict:
+def get_connection_params(company_code: str, secret_name: str = None) -> dict:
     """
-    指定スキーマのDB接続パラメータを取得する
+    指定会社コードのDB接続パラメータを取得する
 
     Args:
-        schema: スキーマ名（例: "order", "inventory", "customer"）
+        company_code: 会社コード（例: "A001", "B001"）または "default"
         secret_name: Secrets Manager のシークレット名
 
     Returns:
@@ -114,38 +115,40 @@ def get_schema_connection_params(schema: str, secret_name: str = None) -> dict:
         {
             "host": "...",
             "port": 5432,
-            "database": "...",
+            "dbname": "...",
             "user": "...",
-            "password": "..."
+            "password": "...",
+            "options": "-c search_path=schema_name"
         }
     """
     config = get_db_config(secret_name)
 
-    if schema not in config.get("schemas", {}):
-        available = list(config.get("schemas", {}).keys())
-        raise ValueError(f"Unknown schema: {schema}. Available: {available}")
+    if company_code not in config.get("companies", {}):
+        available = list(config.get("companies", {}).keys())
+        raise ValueError(f"Unknown company code: {company_code}. Available: {available}")
 
-    schema_config = config["schemas"][schema]
+    company_config = config["companies"][company_code]
 
     return {
         "host": config["host"],
         "port": config["port"],
-        "dbname": schema_config.get("dbname") or schema_config.get("database"),
-        "user": schema_config["username"],
-        "password": schema_config["password"],
+        "dbname": company_config["dbname"],
+        "user": company_config["username"],
+        "password": company_config["password"],
+        "options": f"-c search_path={company_config['schema']}",
         "connect_timeout": int(os.environ.get("DB_CONNECT_TIMEOUT", "10")),
     }
 
 
-def list_available_schemas(secret_name: str = None) -> list:
+def list_company_codes(secret_name: str = None) -> list[str]:
     """
-    利用可能なスキーマ一覧を取得する
+    利用可能な会社コード一覧を取得する
 
     Returns:
-        スキーマ名のリスト
+        会社コードのリスト
     """
     config = get_db_config(secret_name)
-    return list(config.get("schemas", {}).keys())
+    return list(config.get("companies", {}).keys())
 
 
 def clear_cache():

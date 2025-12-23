@@ -4,52 +4,59 @@
 echo "Creating secrets in LocalStack..."
 
 # DB接続情報のシークレットを作成
-# 会社コードに対応するスキーマを定義
-# テスト用: 全スキーマがtododbを使用（実環境では会社ごとに異なるDB）
+# 会社コードをキーにして、スキーマ名と接続情報を管理
 awslocal secretsmanager create-secret \
   --name /myapp/db/config \
-  --description "Database connection configuration for multiple company schemas" \
+  --description "Database connection configuration by company code" \
   --secret-string '{
     "host": "host.docker.internal",
     "port": 5432,
-    "schemas": {
+    "companies": {
       "default": {
-        "database": "tododb",
+        "schema": "public",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_a": {
-        "database": "tododb",
+      "A001": {
+        "schema": "company_a",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_b": {
-        "database": "tododb",
+      "A002": {
+        "schema": "company_b",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_c": {
-        "database": "tododb",
+      "B001": {
+        "schema": "company_c",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_d": {
-        "database": "tododb",
+      "B002": {
+        "schema": "company_d",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_e": {
-        "database": "tododb",
+      "C001": {
+        "schema": "company_e",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_f": {
-        "database": "tododb",
+      "C002": {
+        "schema": "company_f",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       },
-      "company_g": {
-        "database": "tododb",
+      "D001": {
+        "schema": "company_g",
+        "dbname": "tododb",
         "username": "postgres",
         "password": "postgres"
       }

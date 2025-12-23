@@ -5,9 +5,9 @@ Pydantic入力モデルの使用例を含むサンプル
 
 from pydantic import Field
 
-from shared.db import get_cursor, get_schema_for_company, transaction
 from shared.base_handler import BaseHandler
 from shared.base_input import BaseInput
+from shared.db import get_cursor, transaction
 
 
 class CompanyBatchInput(BaseInput):
@@ -33,30 +33,27 @@ class CompanyBatchHandler(BaseHandler):
         """会社コードに応じたスキーマでバッチ処理を実行する"""
         # 入力パラメータをパース＆バリデーション
         input_data = self.parse_input(event, CompanyBatchInput)
-
-        # 会社コードからスキーマを決定（BaseHandlerで自動設定済み）
-        schema = get_schema_for_company(input_data.company_code)
+        company_code = input_data.company_code
 
         # 処理タイプに応じた処理を実行
         if input_data.process_type == "daily_summary":
-            result = self._execute_daily_summary(schema, input_data.target_date)
+            result = self._execute_daily_summary(company_code, input_data.target_date)
         elif input_data.process_type == "monthly_close":
-            result = self._execute_monthly_close(schema, input_data.target_date)
+            result = self._execute_monthly_close(company_code, input_data.target_date)
         elif input_data.process_type == "data_sync":
-            result = self._execute_data_sync(schema)
+            result = self._execute_data_sync(company_code)
 
-        result["company_code"] = input_data.company_code
-        result["schema"] = schema
+        result["company_code"] = company_code
         result["process_type"] = input_data.process_type
         result["success"] = True
 
         return result
 
-    def _execute_daily_summary(self, schema: str, target_date: str = None) -> dict:
+    def _execute_daily_summary(self, company_code: str, target_date: str = None) -> dict:
         """日次集計処理"""
         self.logger.info("日次集計処理 開始", extra={"target_date": target_date})
 
-        with get_cursor(schema) as cur:
+        with get_cursor(company_code) as cur:
             cur.execute(
                 """
                 SELECT
@@ -74,11 +71,11 @@ class CompanyBatchHandler(BaseHandler):
             "summary": dict(row) if row else {},
         }
 
-    def _execute_monthly_close(self, schema: str, target_date: str = None) -> dict:
+    def _execute_monthly_close(self, company_code: str, target_date: str = None) -> dict:
         """月次締め処理"""
         self.logger.info("月次締め処理 開始", extra={"target_date": target_date})
 
-        with transaction(schema) as cur:
+        with transaction(company_code) as cur:
             cur.execute(
                 """
                 UPDATE todos
@@ -99,11 +96,11 @@ class CompanyBatchHandler(BaseHandler):
             "closed_ids": closed_ids,
         }
 
-    def _execute_data_sync(self, schema: str) -> dict:
+    def _execute_data_sync(self, company_code: str) -> dict:
         """データ同期処理"""
         self.logger.info("データ同期処理 開始")
 
-        with get_cursor(schema) as cur:
+        with get_cursor(company_code) as cur:
             cur.execute("SELECT COUNT(*) as count FROM todos")
             row = cur.fetchone()
             total_count = row["count"] if row else 0

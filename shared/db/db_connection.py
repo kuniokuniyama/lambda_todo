@@ -1,4 +1,4 @@
-"""PostgreSQL 接続管理モジュール（複数スキーマ対応版）"""
+"""PostgreSQL 接続管理モジュール（会社コード対応版）"""
 
 import os
 from contextlib import contextmanager
@@ -9,66 +9,53 @@ from psycopg.rows import dict_row
 
 from shared.exceptions import ConnectionError, DatabaseError, DuplicateRecordError
 
-from .secret_manager import get_schema_connection_params
+from .secret_manager import get_connection_params
 
-# デフォルトスキーマ名
-DEFAULT_SCHEMA = "default"
-
-
-def get_db_config(schema: str = None) -> dict:
-    """
-    DB接続情報を取得
-
-    Args:
-        schema: スキーマ名（省略時は環境変数または"default"）
-
-    Returns:
-        psycopg.connect()に渡せる辞書
-    """
-    if schema is None:
-        schema = os.environ.get("DB_DEFAULT_SCHEMA", DEFAULT_SCHEMA)
-
-    return get_schema_connection_params(schema)
+# デフォルト会社コード
+DEFAULT_COMPANY = "default"
 
 
-def get_connection(schema: str = None):
+def get_connection(company_code: str = None):
     """
     DB接続を取得
 
     Args:
-        schema: スキーマ名（省略時はデフォルト）
+        company_code: 会社コード（省略時はデフォルト）
     """
-    config = get_db_config(schema)
+    if company_code is None:
+        company_code = os.environ.get("DB_DEFAULT_COMPANY", DEFAULT_COMPANY)
+
+    config = get_connection_params(company_code)
     try:
         return psycopg.connect(**config)
     except psycopg.OperationalError as e:
-        raise ConnectionError(f"Database connection failed (schema={schema}): {e}")
+        raise ConnectionError(f"Database connection failed (company={company_code}): {e}")
 
 
 @contextmanager
-def get_cursor(schema: str = None, dict_cursor: bool = True):
+def get_cursor(company_code: str = None, dict_cursor: bool = True):
     """
     カーソルをコンテキストマネージャーで取得（読み取り用）
 
     Args:
-        schema: スキーマ名（省略時はデフォルト）
+        company_code: 会社コード（省略時はデフォルト）
         dict_cursor: True の場合 dict_row を使用
 
     Usage:
-        with get_cursor("order") as cur:
+        with get_cursor("A001") as cur:
             cur.execute("SELECT * FROM orders")
             rows = cur.fetchall()
     """
     conn = None
-    schema_name = schema or os.environ.get("DB_DEFAULT_SCHEMA", DEFAULT_SCHEMA)
+    code = company_code or os.environ.get("DB_DEFAULT_COMPANY", DEFAULT_COMPANY)
 
     try:
-        conn = get_connection(schema_name)
+        conn = get_connection(code)
         row_factory = dict_row if dict_cursor else None
         cur = conn.cursor(row_factory=row_factory)
         yield cur
     except psycopg.OperationalError as e:
-        raise ConnectionError(f"Database operation failed (schema={schema_name}): {e}")
+        raise ConnectionError(f"Database operation failed (company={code}): {e}")
     except pg_errors.UniqueViolation as e:
         raise DuplicateRecordError(f"Duplicate record: {e}")
     except psycopg.Error as e:
@@ -79,31 +66,31 @@ def get_cursor(schema: str = None, dict_cursor: bool = True):
 
 
 @contextmanager
-def transaction(schema: str = None):
+def transaction(company_code: str = None):
     """
     トランザクション管理用コンテキストマネージャー
 
     Args:
-        schema: スキーマ名（省略時はデフォルト）
+        company_code: 会社コード（省略時はデフォルト）
 
     Usage:
-        with transaction("order") as cur:
+        with transaction("A001") as cur:
             cur.execute("INSERT INTO orders ...")
             cur.execute("UPDATE inventory ...")
             # 正常終了で自動commit、例外発生で自動rollback
     """
     conn = None
-    schema_name = schema or os.environ.get("DB_DEFAULT_SCHEMA", DEFAULT_SCHEMA)
+    code = company_code or os.environ.get("DB_DEFAULT_COMPANY", DEFAULT_COMPANY)
 
     try:
-        conn = get_connection(schema_name)
+        conn = get_connection(code)
         cur = conn.cursor(row_factory=dict_row)
         yield cur
         conn.commit()
     except psycopg.OperationalError as e:
         if conn:
             conn.rollback()
-        raise ConnectionError(f"Database operation failed (schema={schema_name}): {e}")
+        raise ConnectionError(f"Database operation failed (company={code}): {e}")
     except pg_errors.UniqueViolation as e:
         if conn:
             conn.rollback()
@@ -122,20 +109,20 @@ def transaction(schema: str = None):
 
 
 @contextmanager
-def multi_schema_transaction(schemas: list):
+def multi_company_transaction(company_codes: list[str]):
     """
-    複数スキーマにまたがるトランザクション管理
+    複数会社にまたがるトランザクション管理
 
     Args:
-        schemas: スキーマ名のリスト
+        company_codes: 会社コードのリスト
 
     Usage:
-        with multi_schema_transaction(["order", "inventory"]) as connections:
-            order_cur = connections["order"]["cursor"]
-            inv_cur = connections["inventory"]["cursor"]
+        with multi_company_transaction(["A001", "B001"]) as connections:
+            a001_cur = connections["A001"]["cursor"]
+            b001_cur = connections["B001"]["cursor"]
 
-            order_cur.execute("INSERT INTO orders ...")
-            inv_cur.execute("UPDATE inventory ...")
+            a001_cur.execute("INSERT INTO orders ...")
+            b001_cur.execute("UPDATE inventory ...")
             # 全て成功で全commit、いずれか失敗で全rollback
 
     Note:
@@ -145,21 +132,21 @@ def multi_schema_transaction(schemas: list):
     connections = {}
 
     try:
-        # 全スキーマに接続
-        for schema in schemas:
-            conn = get_connection(schema)
+        # 全会社に接続
+        for code in company_codes:
+            conn = get_connection(code)
             cur = conn.cursor(row_factory=dict_row)
-            connections[schema] = {"connection": conn, "cursor": cur}
+            connections[code] = {"connection": conn, "cursor": cur}
 
         yield connections
 
         # 全接続をcommit
-        for schema, ctx in connections.items():
+        for code, ctx in connections.items():
             ctx["connection"].commit()
 
     except Exception:
         # いずれかで例外発生時は全接続をrollback
-        for schema, ctx in connections.items():
+        for code, ctx in connections.items():
             try:
                 ctx["connection"].rollback()
             except Exception:
@@ -168,7 +155,7 @@ def multi_schema_transaction(schemas: list):
 
     finally:
         # 全接続をclose
-        for schema, ctx in connections.items():
+        for code, ctx in connections.items():
             try:
                 ctx["connection"].close()
             except Exception:

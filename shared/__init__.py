@@ -4,13 +4,12 @@
 from .db import (
     execute_sql_file,
     get_connection,
+    get_connection_params,
     get_cursor,
     get_db_config,
-    get_schema_connection_params,
-    get_schema_for_company,
-    list_available_schemas,
+    list_company_codes,
     load_sql,
-    multi_schema_transaction,
+    multi_company_transaction,
     transaction,
 )
 
@@ -41,16 +40,14 @@ __all__ = [
     "get_connection",
     "get_cursor",
     "transaction",
-    "multi_schema_transaction",
+    "multi_company_transaction",
     # SQL
     "load_sql",
     "execute_sql_file",
-    # スキーマ
-    "get_schema_for_company",
     # Secret Manager
     "get_db_config",
-    "get_schema_connection_params",
-    "list_available_schemas",
+    "get_connection_params",
+    "list_company_codes",
     # 例外
     "AppError",
     "ValidationError",
