@@ -11,7 +11,7 @@ from .secret_manager import (
     get_db_config,
     list_company_codes,
 )
-from .sql_loader import execute_sql_file, load_sql
+from .sql_utils import call_function, call_procedure, execute_sql_file, load_sql
 
 __all__ = [
     # Connection
@@ -26,4 +26,6 @@ __all__ = [
     # SQL
     "load_sql",
     "execute_sql_file",
+    "call_procedure",
+    "call_function",
 ]
