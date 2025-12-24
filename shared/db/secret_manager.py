@@ -140,17 +140,6 @@ def get_connection_params(company_code: str, secret_name: str = None) -> dict:
     }
 
 
-def list_company_codes(secret_name: str = None) -> list[str]:
-    """
-    利用可能な会社コード一覧を取得する
-
-    Returns:
-        会社コードのリスト
-    """
-    config = get_db_config(secret_name)
-    return list(config.get("companies", {}).keys())
-
-
 def clear_cache():
     """
     キャッシュをクリアする（テスト用）

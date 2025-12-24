@@ -7,9 +7,8 @@ from .db import (
     get_connection_params,
     get_cursor,
     get_db_config,
-    list_company_codes,
     load_sql,
-    multi_company_transaction,
+    multi_transaction,
     transaction,
 )
 
@@ -34,14 +33,13 @@ __all__ = [
     "get_connection",
     "get_cursor",
     "transaction",
-    "multi_company_transaction",
+    "multi_transaction",
     # SQL
     "load_sql",
     "execute_sql_file",
     # Secret Manager
     "get_db_config",
     "get_connection_params",
-    "list_company_codes",
     # 例外
     "AppError",
     "ValidationError",

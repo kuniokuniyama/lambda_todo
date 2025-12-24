@@ -109,7 +109,7 @@ def transaction(company_code: str = None):
 
 
 @contextmanager
-def multi_company_transaction(company_codes: list[str]):
+def multi_transaction(company_codes: list[str]):
     """
     複数会社にまたがるトランザクション管理
 
@@ -117,7 +117,7 @@ def multi_company_transaction(company_codes: list[str]):
         company_codes: 会社コードのリスト
 
     Usage:
-        with multi_company_transaction(["A001", "B001"]) as connections:
+        with multi_transaction(["A001", "B001"]) as connections:
             a001_cur = connections["A001"]["cursor"]
             b001_cur = connections["B001"]["cursor"]
 
