@@ -39,6 +39,8 @@ def _create_secrets_client():
             aws_secret_access_key="dummy",
         )
 
+    # TODO: 本番環境での動作は未検証
+    # 必要に応じて region_name 等のパラメータを追加
     logger.debug("Using AWS Secrets Manager")
     return boto3.client("secretsmanager")
 

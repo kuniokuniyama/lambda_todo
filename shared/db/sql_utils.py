@@ -56,23 +56,46 @@ def execute_sql_file(cursor, filename: str, params: dict = None) -> Any:
     return None
 
 
-def call_procedure(cursor, procedure_name: str, params: tuple = None) -> None:
+def call_procedure(cursor, procedure_name: str, params: tuple = None) -> Any:
     """
     ストアドプロシージャを呼び出す（CALL文）
+
+    PostgreSQL 14+ では OUT パラメータがあれば結果として返却される。
 
     Args:
         cursor: DBカーソル
         procedure_name: プロシージャ名
-        params: パラメータ（タプル）
+        params: パラメータ（タプル）※OUT パラメータには None を渡す
+
+    Returns:
+        OUT パラメータがある場合: dict（カラム名: 値）
+        OUT パラメータがない場合: None
 
     Usage:
-        call_procedure(cur, "update_statistics", (date,))
+        # OUT パラメータなし
+        call_procedure(cur, "delete_completed_todos")
+
+        # OUT パラメータあり（OUT には None を渡す）
+        # CREATE PROCEDURE get_stats(OUT p_count INT, OUT p_total INT)
+        result = call_procedure(cur, "get_stats", (None, None))
+        # result = {"p_count": 10, "p_total": 100}
+
+        # IN + OUT 混在
+        # CREATE PROCEDURE calc_summary(IN p_id INT, OUT p_count INT)
+        result = call_procedure(cur, "calc_summary", (123, None))
     """
     if params:
         placeholders = ", ".join(["%s"] * len(params))
         cursor.execute(f"CALL {procedure_name}({placeholders})", params)
     else:
         cursor.execute(f"CALL {procedure_name}()")
+
+    # OUT パラメータがあれば結果を返す
+    if cursor.description:
+        result = cursor.fetchone()
+        return dict(result) if result else None
+
+    return None
 
 
 def call_function(cursor, function_name: str, params: tuple = None) -> Any:
