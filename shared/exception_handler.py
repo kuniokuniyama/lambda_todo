@@ -184,20 +184,22 @@ def _build_error_extra(start_time: float, logger: ContextualLogger, **kwargs) ->
     ctx = logger.context
     base = {f.name: ctx.get(f.name, "") for f in fields(LogContext)}
 
-    # 時刻・結果フィールドを追加
+    # 時刻フィールドを追加
     base.update({
         "start_time": start_datetime.isoformat(),
         "end_time": end_datetime.isoformat(),
         "elapsed_ms": elapsed_ms,
-        "success": False,
     })
     base.update(kwargs)
     return base
 
 
-def _get_batch_name(logger: ContextualLogger) -> str:
-    """バッチ名を取得"""
-    return logger.context.get("batch_name", "")
+def _get_log_prefix(logger: ContextualLogger) -> str:
+    """ログ出力用のプレフィックスを取得（[batch_id] batch_name 形式）"""
+    ctx = logger.context
+    batch_id = ctx.get("batch_id", "")
+    batch_name = ctx.get("batch_name", "")
+    return f"[{batch_id}] {batch_name}"
 
 
 def handle_validation_error(
@@ -210,7 +212,7 @@ def handle_validation_error(
     ログレベル: WARNING（ユーザー起因のため）
     """
     logger.warning(
-        f"{_get_batch_name(logger)} - ValidationError",
+        f"{_get_log_prefix(logger)} - ValidationError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -232,7 +234,7 @@ def handle_not_found_error(
     ログレベル: WARNING
     """
     logger.warning(
-        f"{_get_batch_name(logger)} - NotFoundError",
+        f"{_get_log_prefix(logger)} - NotFoundError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -254,7 +256,7 @@ def handle_business_error(
     ログレベル: WARNING
     """
     logger.warning(
-        f"{_get_batch_name(logger)} - BusinessError",
+        f"{_get_log_prefix(logger)} - BusinessError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -276,7 +278,7 @@ def handle_connection_error(
     ログレベル: ERROR（システム障害の可能性）
     """
     logger.error(
-        f"{_get_batch_name(logger)} - ConnectionError",
+        f"{_get_log_prefix(logger)} - ConnectionError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -297,7 +299,7 @@ def handle_duplicate_record_error(
     ログレベル: WARNING（ユーザー操作起因の可能性）
     """
     logger.warning(
-        f"{_get_batch_name(logger)} - DuplicateRecordError",
+        f"{_get_log_prefix(logger)} - DuplicateRecordError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -318,7 +320,7 @@ def handle_database_error(
     ログレベル: ERROR
     """
     logger.error(
-        f"{_get_batch_name(logger)} - DatabaseError",
+        f"{_get_log_prefix(logger)} - DatabaseError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -339,7 +341,7 @@ def handle_app_error(
     ログレベル: WARNING
     """
     logger.warning(
-        f"{_get_batch_name(logger)} - AppError",
+        f"{_get_log_prefix(logger)} - AppError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -363,7 +365,7 @@ def handle_unexpected_error(
     ログレベル: ERROR（スタックトレース付き）
     """
     logger.exception(
-        f"{_get_batch_name(logger)} - UnexpectedError",
+        f"{_get_log_prefix(logger)} - UnexpectedError",
         extra=_build_error_extra(
             start_time,
             logger,

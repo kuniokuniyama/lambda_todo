@@ -121,31 +121,30 @@ class ContextualLogger:
             start_time: 処理開始時刻（time.time()）
         """
         start_datetime = datetime.fromtimestamp(start_time, tz=timezone.utc)
+        batch_id = self._context.get("batch_id", "")
         batch_name = self._context.get("batch_name", "")
         self._logger.info(
-            f"{batch_name} - Start",
+            f"[{batch_id}] {batch_name} - Start",
             extra={"start_time": start_datetime.isoformat()},
         )
 
-    def log_end(self, start_time: float, success: bool = True) -> None:
+    def log_end(self, start_time: float) -> None:
         """
         処理終了ログを出力
 
         Args:
             start_time: 処理開始時刻（time.time()）
-            success: 成功フラグ
         """
         end_time = time.time()
         end_datetime = datetime.fromtimestamp(end_time, tz=timezone.utc)
         elapsed_ms = (end_time - start_time) * 1000
+        batch_id = self._context.get("batch_id", "")
         batch_name = self._context.get("batch_name", "")
-        status = "Completed" if success else "Failed"
         self._logger.info(
-            f"{batch_name} - {status}",
+            f"[{batch_id}] {batch_name} - Completed",
             extra={
                 "end_time": end_datetime.isoformat(),
                 "elapsed_ms": round(elapsed_ms, 2),
-                "success": success,
             },
         )
 
