@@ -31,8 +31,8 @@ from abc import ABC, abstractmethod
 
 from aws_lambda_powertools.utilities.typing import LambdaContext
 
-from shared.exception_handler import ExceptionContext, global_exception_handler
-from shared.log_utils import logger
+from shared.exception_handler import default_exception_handler
+from shared.log_utils import LogContext, logger
 
 
 class BaseHandler(ABC):
@@ -60,14 +60,15 @@ class BaseHandler(ABC):
     def __init__(self):
         """コンストラクタ（依存性の注入）"""
         self.logger = logger
-        self.exception_handler = global_exception_handler
+        self.exception_handler = default_exception_handler
+        self.start_time: float = 0.0
 
     def __call__(self, event: dict, context: LambdaContext) -> dict:
         """
         Lambda関数のエントリーポイント（Template Method）
 
         処理フロー:
-        1. コンテキスト抽出・設定
+        1. コンテキスト設定
         2. 開始ログ出力
         3. before_handle() フック
         4. handle() 実行
@@ -82,17 +83,21 @@ class BaseHandler(ABC):
         Returns:
             ハンドラーの結果またはエラーレスポンス
         """
-        start_time = time.time()
-        batch_id = self.batch_id
-        batch_name = self.batch_name
-        module_name = self.__class__.__module__
+        self.start_time = time.time()
 
         try:
-            # EventBridgeのdetailからコンテキストを自動抽出
-            self._setup_context(event)
+            # コンテキスト設定（全ログに共通フィールドが自動付与される）
+            detail = event.get("detail", {})
+            log_ctx = LogContext(
+                batch_id=self.batch_id,
+                batch_name=self.batch_name,
+                module_name=self.__class__.__module__,
+                company_code=detail.get("company_code", ""),
+            )
+            self.logger.set_context(log_ctx)
 
             # 開始ログ
-            self._log_start(batch_id, batch_name, module_name)
+            self.logger.log_start(self.start_time)
 
             # ライフサイクルフック: 前処理
             self.before_handle(event, context)
@@ -104,20 +109,13 @@ class BaseHandler(ABC):
             result = self.after_handle(event, context, result)
 
             # 終了ログ
-            self._log_end(start_time, batch_id, batch_name, module_name)
+            self.logger.log_end(self.start_time)
 
             return result
 
         except Exception as e:
             # 全ての例外を ExceptionHandler に委譲
-            ctx = ExceptionContext(
-                start_time=start_time,
-                batch_id=batch_id,
-                batch_name=batch_name,
-                module_name=module_name,
-                logger=self.logger,
-            )
-            return self.exception_handler.handle(e, ctx)
+            return self.exception_handler.handle(e, self.start_time)
 
         finally:
             # コンテキストをクリア
@@ -169,39 +167,4 @@ class BaseHandler(ABC):
             最終的な結果（修正可能）
         """
         return result
-
-    # ========== 内部メソッド ==========
-
-    def _setup_context(self, event: dict) -> None:
-        """EventBridgeのdetailからコンテキストを自動抽出・設定"""
-        detail = event.get("detail", {})
-        company_code = detail.get("company_code")
-
-        if company_code:
-            self.logger.set_context(company_code=company_code)
-
-    def _log_start(self, batch_id: str, batch_name: str, module_name: str) -> None:
-        """開始ログを出力"""
-        self.logger.info(
-            f"{batch_name} - Start",
-            extra={
-                "batch_id": batch_id,
-                "batch_name": batch_name,
-                "module_name": module_name,
-            },
-        )
-
-    def _log_end(self, start_time: float, batch_id: str, batch_name: str, module_name: str) -> None:
-        """成功時の終了ログを出力"""
-        elapsed_ms = (time.time() - start_time) * 1000
-        self.logger.info(
-            f"{batch_name} - Completed",
-            extra={
-                "batch_id": batch_id,
-                "batch_name": batch_name,
-                "module_name": module_name,
-                "elapsed_ms": round(elapsed_ms, 2),
-                "success": True,
-            },
-        )
 
