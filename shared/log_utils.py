@@ -64,6 +64,11 @@ class ContextualLogger:
         self._logger = _base_logger
         self._context: dict[str, Any] = {}
 
+    @property
+    def context(self) -> dict[str, Any]:
+        """現在のコンテキストを取得"""
+        return self._context.copy()
+
     def set_context(self, ctx: LogContext) -> None:
         """
         ログコンテキストを設定する
@@ -73,11 +78,6 @@ class ContextualLogger:
         """
         self._context = asdict(ctx)
         self._logger.append_keys(**self._context)
-
-    @property
-    def context(self) -> dict[str, Any]:
-        """現在のコンテキストを取得"""
-        return self._context.copy()
 
     def clear_context(self) -> None:
         """コンテキストをクリアする"""
