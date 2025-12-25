@@ -61,7 +61,6 @@ class BaseHandler(ABC):
         """コンストラクタ（依存性の注入）"""
         self.logger = logger
         self.exception_handler = default_exception_handler
-        self.start_time: float = 0.0
 
     def __call__(self, event: dict, context: LambdaContext) -> dict:
         """
@@ -83,7 +82,7 @@ class BaseHandler(ABC):
         Returns:
             ハンドラーの結果またはエラーレスポンス
         """
-        self.start_time = time.time()
+        start_time = time.time()
 
         try:
             # コンテキスト設定（全ログに共通フィールドが自動付与される）
@@ -97,7 +96,7 @@ class BaseHandler(ABC):
             self.logger.set_context(log_ctx)
 
             # 開始ログ
-            self.logger.log_start(self.start_time)
+            self.logger.log_start(start_time)
 
             # ライフサイクルフック: 前処理
             self.before_handle(event, context)
@@ -109,13 +108,13 @@ class BaseHandler(ABC):
             result = self.after_handle(event, context, result)
 
             # 終了ログ
-            self.logger.log_end(self.start_time)
+            self.logger.log_end(start_time)
 
             return result
 
         except Exception as e:
             # 全ての例外を ExceptionHandler に委譲
-            return self.exception_handler.handle(e, self.start_time)
+            return self.exception_handler.handle(e, start_time)
 
         finally:
             # コンテキストをクリア
@@ -143,7 +142,7 @@ class BaseHandler(ABC):
         前処理フック（オプション）
 
         handle()の前に実行される。バリデーションや前処理に使用。
-        デフォルトは何もしない。
+        デフォルトは何もしない。サブクラスでオーバーライド可能。
 
         Args:
             event: Lambdaイベント
@@ -156,7 +155,7 @@ class BaseHandler(ABC):
         後処理フック（オプション）
 
         handle()の後に実行される。結果の加工やクリーンアップに使用。
-        デフォルトは結果をそのまま返す。
+        デフォルトは結果をそのまま返す。サブクラスでオーバーライド可能。
 
         Args:
             event: Lambdaイベント
@@ -167,4 +166,15 @@ class BaseHandler(ABC):
             最終的な結果（修正可能）
         """
         return result
+
+    # =========================================================================
+    # TODO: バッチ実行管理テーブルへの記録処理（プライベートメソッド）
+    # =========================================================================
+    # def _record_batch_start(self, event: dict, start_time: float) -> None:
+    #     """バッチ開始時間をDBに記録（多重起動防止チェック含む）"""
+    #     pass
+    #
+    # def _record_batch_end(self, event: dict, start_time: float) -> None:
+    #     """バッチ終了時間をDBに記録"""
+    #     pass
 

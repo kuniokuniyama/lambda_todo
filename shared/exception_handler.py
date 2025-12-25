@@ -118,11 +118,6 @@ class ExceptionHandler:
         self._handlers: list[tuple[Type[Exception], ExceptionHandlerFunc]] = []
         self._logger = logger
 
-    @property
-    def logger(self) -> ContextualLogger:
-        """ロガーを取得"""
-        return self._logger
-
     def register(
         self, exception_type: Type[Exception], handler: ExceptionHandlerFunc
     ) -> "ExceptionHandler":
