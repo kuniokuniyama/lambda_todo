@@ -7,12 +7,94 @@ import psycopg
 from psycopg import errors as pg_errors
 from psycopg.rows import dict_row
 
-from shared.exceptions import ConnectionError, DatabaseError, DuplicateRecordError
+from shared.exceptions import (
+    CheckConstraintError,
+    ConnectionError,
+    DataAccessError,
+    DuplicateRecordError,
+    ForeignKeyError,
+    InvalidObjectError,
+    QueryTimeoutError,
+    SqlSyntaxError,
+    TransactionConflictError,
+)
 
 from .secret_manager import get_connection_params
 
 # デフォルト会社コード
 DEFAULT_COMPANY = "default"
+
+
+def _convert_psycopg_error(e: psycopg.Error, company_code: str) -> Exception:
+    """
+    psycopg例外をカスタム例外に変換
+
+    Args:
+        e: psycopg例外
+        company_code: 会社コード（エラー詳細用）
+
+    Returns:
+        対応するカスタム例外
+    """
+    error_message = str(e)
+    details = {"company_code": company_code, "original_error": error_message}
+
+    # トランザクション競合（リトライ可能）
+    if isinstance(e, pg_errors.SerializationFailure):
+        return TransactionConflictError(
+            f"トランザクション競合が発生しました: {error_message}",
+            "SERIALIZATION_FAILURE",
+            details,
+        )
+    if isinstance(e, pg_errors.DeadlockDetected):
+        return TransactionConflictError(
+            f"デッドロックが検出されました: {error_message}",
+            "DEADLOCK_DETECTED",
+            details,
+        )
+
+    # 制約違反
+    if isinstance(e, pg_errors.UniqueViolation):
+        return DuplicateRecordError(f"レコードが重複しています: {error_message}", details)
+    if isinstance(e, pg_errors.ForeignKeyViolation):
+        return ForeignKeyError(f"参照先のレコードが存在しません: {error_message}", details)
+    if isinstance(e, pg_errors.CheckViolation):
+        return CheckConstraintError(
+            f"CHECK制約違反: {error_message}",
+            "CHECK_VIOLATION",
+            details,
+        )
+    if isinstance(e, pg_errors.NotNullViolation):
+        return CheckConstraintError(
+            f"NOT NULL制約違反: {error_message}",
+            "NOT_NULL_VIOLATION",
+            details,
+        )
+
+    # SQL構文・オブジェクトエラー
+    if isinstance(e, pg_errors.SyntaxError):
+        return SqlSyntaxError(f"SQL構文エラー: {error_message}", details)
+    if isinstance(e, pg_errors.UndefinedTable):
+        return InvalidObjectError(
+            f"テーブルが存在しません: {error_message}",
+            "UNDEFINED_TABLE",
+            details,
+        )
+    if isinstance(e, pg_errors.UndefinedColumn):
+        return InvalidObjectError(
+            f"カラムが存在しません: {error_message}",
+            "UNDEFINED_COLUMN",
+            details,
+        )
+
+    # 接続・タイムアウト
+    if isinstance(e, psycopg.OperationalError):
+        if "timeout" in error_message.lower():
+            return QueryTimeoutError(f"クエリタイムアウト: {error_message}", details)
+        return ConnectionError(f"DB接続エラー: {error_message}", details)
+
+    # その他
+    return DataAccessError(f"データベースエラー: {error_message}", details)
 
 
 def get_connection(company_code: str = None):
@@ -28,8 +110,8 @@ def get_connection(company_code: str = None):
     config = get_connection_params(company_code)
     try:
         return psycopg.connect(**config)
-    except psycopg.OperationalError as e:
-        raise ConnectionError(f"Database connection failed (company={company_code}): {e}")
+    except psycopg.Error as e:
+        raise _convert_psycopg_error(e, company_code)
 
 
 @contextmanager
@@ -54,12 +136,8 @@ def get_cursor(company_code: str = None, dict_cursor: bool = True):
         row_factory = dict_row if dict_cursor else None
         cur = conn.cursor(row_factory=row_factory)
         yield cur
-    except psycopg.OperationalError as e:
-        raise ConnectionError(f"Database operation failed (company={code}): {e}")
-    except pg_errors.UniqueViolation as e:
-        raise DuplicateRecordError(f"Duplicate record: {e}")
     except psycopg.Error as e:
-        raise DatabaseError(f"Database error: {e}")
+        raise _convert_psycopg_error(e, code)
     finally:
         if conn:
             conn.close()
@@ -87,18 +165,10 @@ def transaction(company_code: str = None):
         cur = conn.cursor(row_factory=dict_row)
         yield cur
         conn.commit()
-    except psycopg.OperationalError as e:
-        if conn:
-            conn.rollback()
-        raise ConnectionError(f"Database operation failed (company={code}): {e}")
-    except pg_errors.UniqueViolation as e:
-        if conn:
-            conn.rollback()
-        raise DuplicateRecordError(f"Duplicate record: {e}")
     except psycopg.Error as e:
         if conn:
             conn.rollback()
-        raise DatabaseError(f"Database error: {e}")
+        raise _convert_psycopg_error(e, code)
     except Exception:
         if conn:
             conn.rollback()
@@ -144,8 +214,18 @@ def multi_transaction(company_codes: list[str]):
         for code, ctx in connections.items():
             ctx["connection"].commit()
 
+    except psycopg.Error as e:
+        # psycopg例外はカスタム例外に変換
+        for code, ctx in connections.items():
+            try:
+                ctx["connection"].rollback()
+            except Exception:
+                pass
+        # 最後のcompany_codeを使用（どの会社で発生したか特定は困難）
+        raise _convert_psycopg_error(e, code if connections else "unknown")
+
     except Exception:
-        # いずれかで例外発生時は全接続をrollback
+        # その他の例外はそのまま送出
         for code, ctx in connections.items():
             try:
                 ctx["connection"].rollback()
