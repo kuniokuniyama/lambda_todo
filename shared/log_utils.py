@@ -21,7 +21,6 @@ Usage:
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Any
 
 from aws_lambda_powertools import Logger, Metrics, Tracer
 
@@ -62,12 +61,12 @@ class ContextualLogger:
 
     def __init__(self):
         self._logger = _base_logger
-        self._context: dict[str, Any] = {}
+        self._log_context: LogContext | None = None
 
     @property
-    def context(self) -> dict[str, Any]:
-        """現在のコンテキストを取得"""
-        return self._context.copy()
+    def log_context(self) -> LogContext | None:
+        """現在のログコンテキストを取得"""
+        return self._log_context
 
     def set_context(self, ctx: LogContext) -> None:
         """
@@ -76,19 +75,19 @@ class ContextualLogger:
         Args:
             ctx: ログコンテキスト（全ログに自動付与される）
         """
-        self._context = asdict(ctx)
-        self._logger.append_keys(**self._context)
+        self._log_context = ctx
+        self._logger.append_keys(**asdict(ctx))
 
     def clear_context(self) -> None:
         """コンテキストをクリアする"""
-        keys_to_remove = list(self._context.keys())
-        self._context = {}
-        if keys_to_remove:
+        if self._log_context:
+            keys_to_remove = list(asdict(self._log_context).keys())
+            self._log_context = None
             self._logger.remove_keys(keys_to_remove)
 
     def _merge_extra(self, extra: dict | None = None) -> dict:
         """コンテキストとextraをマージする"""
-        merged = {**self._context}
+        merged = asdict(self._log_context) if self._log_context else {}
         if extra:
             merged.update(extra)
         return merged
@@ -121,8 +120,8 @@ class ContextualLogger:
             start_time: 処理開始時刻（time.time()）
         """
         start_datetime = datetime.fromtimestamp(start_time, tz=timezone.utc)
-        batch_id = self._context.get("batch_id", "")
-        batch_name = self._context.get("batch_name", "")
+        batch_id = self._log_context.batch_id if self._log_context else ""
+        batch_name = self._log_context.batch_name if self._log_context else ""
         self._logger.info(
             f"[{batch_id}] {batch_name} - Start",
             extra={"start_time": start_datetime.isoformat()},
@@ -138,8 +137,8 @@ class ContextualLogger:
         end_time = time.time()
         end_datetime = datetime.fromtimestamp(end_time, tz=timezone.utc)
         elapsed_ms = (end_time - start_time) * 1000
-        batch_id = self._context.get("batch_id", "")
-        batch_name = self._context.get("batch_name", "")
+        batch_id = self._log_context.batch_id if self._log_context else ""
+        batch_name = self._log_context.batch_name if self._log_context else ""
         self._logger.info(
             f"[{batch_id}] {batch_name} - Completed",
             extra={

@@ -21,13 +21,14 @@ Examples:
     # ----------------------------------
     from shared.exception_handler import ExceptionHandler
     from shared.exceptions import DatabaseError
+    from shared.log_utils import logger, LogContext
 
     def handle_database_error(
-        error: DatabaseError, start_time: float, logger: ContextualLogger
+        error: DatabaseError, start_time: float, log_context: LogContext
     ) -> dict:
         '''DB接続エラー専用のハンドラー'''
         logger.error(
-            f"{logger.context.get('batch_name', '')} - DatabaseError",
+            f"[{log_context.batch_id}] - DatabaseError",
             extra={"error_message": str(error)},
         )
         return {
@@ -73,12 +74,12 @@ Examples:
 
     mock_logger = MagicMock()
     mock_handler = ExceptionHandler(mock_logger)
-    mock_handler.register(Exception, lambda e, t, l: {"success": False, "mocked": True})
+    mock_handler.register(Exception, lambda e, t, ctx: {"success": False, "mocked": True})
     handler.exception_handler = mock_handler  # テスト用に差し替え
 """
 
 import time
-from dataclasses import fields
+from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Callable, Type
 
@@ -95,8 +96,8 @@ from shared.log_utils import ContextualLogger, LogContext, logger as default_log
 
 
 # 例外ハンドラーの型定義
-# (exception, start_time, logger) -> dict
-ExceptionHandlerFunc = Callable[[Exception, float, ContextualLogger], dict]
+# (exception, start_time, log_context) -> dict
+ExceptionHandlerFunc = Callable[[Exception, float, LogContext], dict]
 
 
 class ExceptionHandler:
@@ -126,7 +127,7 @@ class ExceptionHandler:
 
         Args:
             exception_type: 捕捉する例外タイプ
-            handler: 例外を処理する関数 (exception, start_time, logger) -> dict
+            handler: 例外を処理する関数 (exception, start_time, log_context) -> dict
 
         Returns:
             self（メソッドチェーン用）
@@ -152,9 +153,10 @@ class ExceptionHandler:
         Raises:
             Exception: 登録されていない例外タイプの場合は再送出
         """
+        log_context = self._logger.log_context
         for exc_type, handler in self._handlers:
             if isinstance(exception, exc_type):
-                return handler(exception, start_time, self._logger)
+                return handler(exception, start_time, log_context)
 
         # 未登録の例外は再送出
         raise exception
@@ -165,11 +167,16 @@ class ExceptionHandler:
 # =============================================================================
 
 
-def _build_error_extra(start_time: float, logger: ContextualLogger, **kwargs) -> dict:
+def _build_error_extra(start_time: float, log_context: LogContext, **kwargs) -> dict:
     """エラーログ用の共通 extra フィールドを構築
 
     LogContext のフィールド（batch_id, batch_name, module_name, company_code）と
-    start_time, end_time, elapsed_ms, success を必ず出力する。
+    start_time, end_time, elapsed_ms を必ず出力する。
+
+    Args:
+        start_time: 処理開始時刻（time.time()）
+        log_context: ログコンテキスト（LogContext インスタンス）
+        **kwargs: 追加フィールド
 
     Note:
         LogContext のフィールドは dataclasses.fields() で動的に取得するため、
@@ -180,9 +187,8 @@ def _build_error_extra(start_time: float, logger: ContextualLogger, **kwargs) ->
     end_datetime = datetime.fromtimestamp(end_time, tz=timezone.utc)
     elapsed_ms = round((end_time - start_time) * 1000, 2)
 
-    # logger.context から LogContext のフィールドを動的に取得
-    ctx = logger.context
-    base = {f.name: ctx.get(f.name, "") for f in fields(LogContext)}
+    # log_context から LogContext のフィールドを取得
+    base = asdict(log_context)
 
     # 時刻フィールドを追加
     base.update({
@@ -194,16 +200,13 @@ def _build_error_extra(start_time: float, logger: ContextualLogger, **kwargs) ->
     return base
 
 
-def _get_log_prefix(logger: ContextualLogger) -> str:
+def _get_log_prefix(log_context: LogContext) -> str:
     """ログ出力用のプレフィックスを取得（[batch_id] batch_name 形式）"""
-    ctx = logger.context
-    batch_id = ctx.get("batch_id", "")
-    batch_name = ctx.get("batch_name", "")
-    return f"[{batch_id}] {batch_name}"
+    return f"[{log_context.batch_id}] {log_context.batch_name}"
 
 
 def handle_validation_error(
-    error: ValidationError, start_time: float, logger: ContextualLogger
+    error: ValidationError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     ValidationError（入力バリデーションエラー）の処理
@@ -211,11 +214,11 @@ def handle_validation_error(
     ユーザー入力の不正に対するエラー。
     ログレベル: WARNING（ユーザー起因のため）
     """
-    logger.warning(
-        f"{_get_log_prefix(logger)} - ValidationError",
+    default_logger.warning(
+        f"{_get_log_prefix(log_context)} - ValidationError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
             field=error.field,
@@ -225,7 +228,7 @@ def handle_validation_error(
 
 
 def handle_not_found_error(
-    error: NotFoundError, start_time: float, logger: ContextualLogger
+    error: NotFoundError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     NotFoundError（リソース未検出エラー）の処理
@@ -233,11 +236,11 @@ def handle_not_found_error(
     指定されたリソースが見つからない場合のエラー。
     ログレベル: WARNING
     """
-    logger.warning(
-        f"{_get_log_prefix(logger)} - NotFoundError",
+    default_logger.warning(
+        f"{_get_log_prefix(log_context)} - NotFoundError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
             error_details=error.details,
@@ -247,7 +250,7 @@ def handle_not_found_error(
 
 
 def handle_business_error(
-    error: BusinessError, start_time: float, logger: ContextualLogger
+    error: BusinessError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     BusinessError（業務ロジックエラー）の処理
@@ -255,11 +258,11 @@ def handle_business_error(
     業務ルール違反などのエラー。
     ログレベル: WARNING
     """
-    logger.warning(
-        f"{_get_log_prefix(logger)} - BusinessError",
+    default_logger.warning(
+        f"{_get_log_prefix(log_context)} - BusinessError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
             error_details=error.details,
@@ -269,7 +272,7 @@ def handle_business_error(
 
 
 def handle_connection_error(
-    error: ConnectionError, start_time: float, logger: ContextualLogger
+    error: ConnectionError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     ConnectionError（DB接続エラー）の処理
@@ -277,11 +280,11 @@ def handle_connection_error(
     データベースへの接続に失敗した場合のエラー。
     ログレベル: ERROR（システム障害の可能性）
     """
-    logger.error(
-        f"{_get_log_prefix(logger)} - ConnectionError",
+    default_logger.error(
+        f"{_get_log_prefix(log_context)} - ConnectionError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
         ),
@@ -290,7 +293,7 @@ def handle_connection_error(
 
 
 def handle_duplicate_record_error(
-    error: DuplicateRecordError, start_time: float, logger: ContextualLogger
+    error: DuplicateRecordError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     DuplicateRecordError（重複レコードエラー）の処理
@@ -298,11 +301,11 @@ def handle_duplicate_record_error(
     一意制約違反によるエラー。
     ログレベル: WARNING（ユーザー操作起因の可能性）
     """
-    logger.warning(
-        f"{_get_log_prefix(logger)} - DuplicateRecordError",
+    default_logger.warning(
+        f"{_get_log_prefix(log_context)} - DuplicateRecordError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
         ),
@@ -311,7 +314,7 @@ def handle_duplicate_record_error(
 
 
 def handle_database_error(
-    error: DatabaseError, start_time: float, logger: ContextualLogger
+    error: DatabaseError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     DatabaseError（データベースエラー）の処理
@@ -319,11 +322,11 @@ def handle_database_error(
     その他のデータベース関連エラー。
     ログレベル: ERROR
     """
-    logger.error(
-        f"{_get_log_prefix(logger)} - DatabaseError",
+    default_logger.error(
+        f"{_get_log_prefix(log_context)} - DatabaseError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
         ),
@@ -332,7 +335,7 @@ def handle_database_error(
 
 
 def handle_batch_error(
-    error: BatchError, start_time: float, logger: ContextualLogger
+    error: BatchError, start_time: float, log_context: LogContext
 ) -> dict:
     """
     BatchError（想定内エラー）の処理
@@ -340,11 +343,11 @@ def handle_batch_error(
     その他のバッチ処理エラー（基底クラス用フォールバック）。
     ログレベル: WARNING
     """
-    logger.warning(
-        f"{_get_log_prefix(logger)} - BatchError",
+    default_logger.warning(
+        f"{_get_log_prefix(log_context)} - BatchError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_code=error.error_code,
             error_message=error.message,
             error_details=error.details,
@@ -354,7 +357,7 @@ def handle_batch_error(
 
 
 def handle_unexpected_error(
-    error: Exception, start_time: float, logger: ContextualLogger
+    error: Exception, start_time: float, log_context: LogContext
 ) -> dict:
     """
     予期しないエラーの処理
@@ -364,11 +367,11 @@ def handle_unexpected_error(
     スタックトレースをログに出力します。
     ログレベル: ERROR（スタックトレース付き）
     """
-    logger.exception(
-        f"{_get_log_prefix(logger)} - UnexpectedError",
+    default_logger.exception(
+        f"{_get_log_prefix(log_context)} - UnexpectedError",
         extra=_build_error_extra(
             start_time,
-            logger,
+            log_context,
             error_type=type(error).__name__,
             error_message=str(error),
         ),
