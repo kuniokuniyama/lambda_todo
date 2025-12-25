@@ -160,7 +160,7 @@ class LogContext:
 ### 5.3 例外階層
 
 ```
-AppError (基底クラス)
+BatchError (基底クラス)
 ├── ValidationError      # 入力バリデーションエラー
 ├── NotFoundError        # リソース未検出
 │   └── RecordNotFoundError

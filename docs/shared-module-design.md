@@ -24,7 +24,7 @@
 | `base_handler.py` | `BaseHandler` | `logger`, `exception_handler` |
 | `log_utils.py` | `ContextualLogger` | `_context`（会社コード、スキーマ等） |
 | `exception_handler.py` | `ExceptionHandler` | `_handlers`（例外ハンドラー登録リスト） |
-| `exceptions.py` | `AppError` 等 | `message`, `error_code`, `details` |
+| `exceptions.py` | `BatchError` 等 | `message`, `error_code`, `details` |
 
 ### 関数ベース（ステートレス）
 

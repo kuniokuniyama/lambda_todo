@@ -13,7 +13,7 @@
 |-----------|--------|---------------|
 | 処理開始 | INFO | `{handler_name} - Start` |
 | 正常終了 | INFO | `{handler_name} - Completed` |
-| AppError | WARNING | `{handler_name} - AppError` |
+| BatchError | WARNING | `{handler_name} - BatchError` |
 | 予期しないエラー | ERROR | `{handler_name} - UnexpectedError` |
 
 ---
@@ -49,9 +49,9 @@
 
 | フィールド | 型 | 説明 |
 |-----------|---|------|
-| `error_code` | string | エラーコード（AppErrorのみ） |
+| `error_code` | string | エラーコード（BatchErrorのみ） |
 | `error_message` | string | エラーメッセージ |
-| `error_details` | object | エラー詳細（AppErrorのみ） |
+| `error_details` | object | エラー詳細（BatchErrorのみ） |
 | `error_type` | string | 例外クラス名（UnexpectedErrorのみ） |
 | `exception` | string | スタックトレース文字列 |
 | `stack_trace` | object | 構造化スタックトレース |
@@ -161,13 +161,13 @@
 
 ---
 
-### 3. AppError（バリデーションエラー等）
+### 3. BatchError（バリデーションエラー等）
 
 ```json
 {
   "level": "WARNING",
   "location": "warning:87",
-  "message": "Todo新規作成 - AppError",
+  "message": "Todo新規作成 - BatchError",
   "timestamp": "2025-12-19 07:41:12,039+0900",
   "service": "todo-api",
   "company_code": "DEMO",

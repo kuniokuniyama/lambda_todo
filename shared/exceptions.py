@@ -3,10 +3,10 @@
 from typing import Any
 
 
-class AppError(Exception):
-    """アプリケーションエラーの基底クラス"""
+class BatchError(Exception):
+    """バッチ処理エラーの基底クラス"""
 
-    def __init__(self, message: str, error_code: str = "APP_ERROR", details: dict = None):
+    def __init__(self, message: str, error_code: str = "BATCH_ERROR", details: dict = None):
         super().__init__(message)
         self.message = message
         self.error_code = error_code
@@ -21,7 +21,7 @@ class AppError(Exception):
         }
 
 
-class ValidationError(AppError):
+class ValidationError(BatchError):
     """入力バリデーションエラー"""
 
     def __init__(self, message: str, field: str = None, details: dict = None):
@@ -31,7 +31,7 @@ class ValidationError(AppError):
             self.details["field"] = field
 
 
-class NotFoundError(AppError):
+class NotFoundError(BatchError):
     """リソース未検出エラー"""
 
     def __init__(self, message: str, resource: str = None, resource_id: Any = None):
@@ -43,7 +43,7 @@ class NotFoundError(AppError):
         super().__init__(message, "NOT_FOUND", details)
 
 
-class BusinessError(AppError):
+class BusinessError(BatchError):
     """業務ロジックエラー"""
 
     def __init__(self, message: str, error_code: str = "BUSINESS_ERROR", details: dict = None):
@@ -51,7 +51,7 @@ class BusinessError(AppError):
 
 
 # DB関連エラー（既存）
-class DatabaseError(AppError):
+class DatabaseError(BatchError):
     """データベースエラーの基底クラス"""
 
     def __init__(self, message: str, details: dict = None):

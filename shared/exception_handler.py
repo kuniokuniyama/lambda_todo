@@ -59,12 +59,12 @@ Examples:
     # ----------------------------------
     # 登録順に評価されるため、継承関係に注意:
     #
-    #   AppError (基底)
+    #   BatchError (基底)
     #     ├── ValidationError
     #     ├── NotFoundError
     #     └── DatabaseError
     #
-    # NG: AppError を先に登録すると、すべての派生例外が AppError で処理される
+    # NG: BatchError を先に登録すると、すべての派生例外が BatchError で処理される
     # OK: 具体的な例外（DatabaseError等）を先に登録する
 
     # 4. テスト時のモック
@@ -83,7 +83,7 @@ from datetime import datetime, timezone
 from typing import Callable, Type
 
 from shared.exceptions import (
-    AppError,
+    BatchError,
     BusinessError,
     ConnectionError,
     DatabaseError,
@@ -132,7 +132,7 @@ class ExceptionHandler:
             self（メソッドチェーン用）
 
         Example:
-            handler.register(AppError, handle_app_error)
+            handler.register(BatchError, handle_batch_error)
                    .register(Exception, handle_unexpected)
         """
         self._handlers.append((exception_type, handler))
@@ -331,17 +331,17 @@ def handle_database_error(
     return {"success": False, "error": error.to_dict()}
 
 
-def handle_app_error(
-    error: AppError, start_time: float, logger: ContextualLogger
+def handle_batch_error(
+    error: BatchError, start_time: float, logger: ContextualLogger
 ) -> dict:
     """
-    AppError（想定内エラー）の処理
+    BatchError（想定内エラー）の処理
 
-    その他のアプリケーションエラー（基底クラス用フォールバック）。
+    その他のバッチ処理エラー（基底クラス用フォールバック）。
     ログレベル: WARNING
     """
     logger.warning(
-        f"{_get_log_prefix(logger)} - AppError",
+        f"{_get_log_prefix(logger)} - BatchError",
         extra=_build_error_extra(
             start_time,
             logger,
@@ -398,7 +398,7 @@ def create_exception_handler(logger: ContextualLogger) -> ExceptionHandler:
     登録順序: 具体的な例外 → 基底例外 → Exception
 
     例外階層:
-      AppError
+      BatchError
       ├── ValidationError
       ├── NotFoundError
       │   └── RecordNotFoundError（NotFoundError で処理）
@@ -426,7 +426,7 @@ def create_exception_handler(logger: ContextualLogger) -> ExceptionHandler:
     handler.register(BusinessError, handle_business_error)
 
     # 3. 基底クラス（フォールバック）
-    handler.register(AppError, handle_app_error)
+    handler.register(BatchError, handle_batch_error)
 
     # 4. 想定外エラー（最後に評価）
     handler.register(Exception, handle_unexpected_error)

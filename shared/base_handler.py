@@ -7,7 +7,7 @@ Javaライクな継承パターンを好むチーム向け。
 - 処理開始/終了の自動ログ出力
 - 処理時間の自動計測
 - EventBridgeのdetailからコンテキスト自動抽出
-- エラーハンドリング（AppError系は適切なレスポンスに変換）
+- エラーハンドリング（BatchError系は適切なレスポンスに変換）
 - ライフサイクルフック（before_handle, after_handle）
 
 Usage:
@@ -133,7 +133,7 @@ class BaseHandler(ABC):
             処理結果（success: Trueを含むdict）
 
         Raises:
-            AppError: ビジネスエラー（ValidationError, NotFoundError等）
+            BatchError: ビジネスエラー（ValidationError, NotFoundError等）
         """
         pass
 

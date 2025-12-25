@@ -14,7 +14,7 @@ from .db import (
 
 # 例外
 from .exceptions import (
-    AppError,
+    BatchError,
     BusinessError,
     ConnectionError,
     DatabaseError,
@@ -41,7 +41,7 @@ __all__ = [
     "get_db_config",
     "get_connection_params",
     # 例外
-    "AppError",
+    "BatchError",
     "ValidationError",
     "NotFoundError",
     "BusinessError",
